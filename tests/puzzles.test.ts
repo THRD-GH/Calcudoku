@@ -44,6 +44,6 @@ test('there is no puzzle beyond the last number', () => {
 
 test('a puzzle has one name for storage and one for the player', () => {
   for (const id of every(Math.ceil(POOL_SIZE / 2))) assert.deepEqual(parsePuzzleId(formatPuzzleId(id)), id);
-  assert.equal(displayPuzzleId({ size: 6, level: 4, number: 104 }), 'KCL4-104');
+  assert.equal(displayPuzzleId({ size: 6, level: 4, number: 104 }), 'KCD4-104');
   for (const raw of ['', '4-1', '3-1-1', '8-1-1', '4-7-1', '4-0-1', '4-1-x', 'kc-4-1-1']) assert.equal(parsePuzzleId(raw), null, raw);
 });

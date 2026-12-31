@@ -10,10 +10,10 @@ export type Size = (typeof SIZES)[number];
 
 export const isSize = (n: number): n is Size => (SIZES as readonly number[]).includes(n);
 
-export const SIZE_LABELS: Record<Size, string> = { 4: 'Small', 5: 'Medium', 6: 'Large', 7: 'Extreme' };
+export const SIZE_LABELS: Record<Size, string> = { 4: 'Easy', 5: 'Medium', 6: 'Difficult', 7: 'Extreme' };
 
 /** The board in one letter, for the name of a puzzle. */
-export const SIZE_INITIALS: Record<Size, string> = { 4: 'S', 5: 'M', 6: 'L', 7: 'X' };
+export const SIZE_INITIALS: Record<Size, string> = { 4: 'E', 5: 'M', 6: 'D', 7: 'X' };
 
 /** The four signs as they stand on the board: a real minus, not a hyphen. */
 export const SIGNS = ['+', '−', '×', '÷'] as const;
@@ -62,5 +62,5 @@ export function parsePuzzleId(raw: string): PuzzleId | null {
   return { size, level: Number(match[2]) as Level, number: Number(match[3]) };
 }
 
-/** The name a player sees. KCL4-104 is KC for Calcudoku, L for the 6x6, the blue belt, number 104. */
+/** The name a player sees. KCD4-104 is KC for Calcudoku, D for the difficult board, the blue belt, number 104. */
 export const displayPuzzleId = (id: PuzzleId): string => `KC${SIZE_INITIALS[id.size]}${id.level}-${id.number}`;
