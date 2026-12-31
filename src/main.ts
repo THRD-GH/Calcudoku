@@ -239,8 +239,10 @@ document.addEventListener('keydown', (e) => {
 let before = performance.now();
 setInterval(() => {
   const now = performance.now();
-  // A tab in the background, or a machine asleep, is not time spent on the puzzle.
-  if (!solved && !document.hidden && now - before < 3000) ms += now - before;
+  // It starts with the first digit or mark. A tab in the background, or a
+  // machine asleep, is not time spent on the puzzle.
+  const begun = ms > 0 || undo.length > 0;
+  if (begun && !solved && !document.hidden && now - before < 3000) ms += now - before;
   before = now;
   clock.textContent = formatTime(ms);
 }, 1000);
