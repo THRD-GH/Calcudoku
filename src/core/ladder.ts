@@ -63,6 +63,21 @@ const MOST_OPEN = 2;
 /** Digits that go from cells, as bits. */
 export type Struck = [cell: number, digits: number][];
 
+/** What a line adds or multiplies up to, for a hint that has to show it. */
+export interface Sum {
+  /** What the whole line comes to, or both lines together. */
+  whole: number;
+  /**
+   * What is known of it: a digit, or all of a cage. If a cage reaches over the edge, the
+   * digits it has out there do not count.
+   */
+  parts: { cage?: number; amount: number; outside: number[] }[];
+  /** The open cells of the line that no part has in it. */
+  inner: number[];
+  /** The open cells outside it that a part has in it. */
+  outer: number[];
+}
+
 /** One deduction at one place on the board. */
 export interface Rule {
   tool: CageTool;
@@ -78,6 +93,8 @@ export interface Rule {
    * board has on the way to its solution.
    */
   strikes(marks: readonly number[]): Struck | null;
+  /** The sum it is read from, if there is one. */
+  sum?(marks: readonly number[]): Sum | null;
 }
 
 /** A line, or two side by side, with the cages in it. Of each the cells inside, and those that stick out. */
@@ -197,45 +214,65 @@ export function rulesOf(size: number, cages: readonly Cage[]): (tool: CageTool) 
       return same;
     };
 
+    /**
+     * The open cells and the two sides of the sum: the inner cells and `here` come to the same
+     * as the outer cells and `there`. Null if too many cells are open, or none. What it is
+     * made of goes to `list`.
+     */
+    const weigh = (marks: readonly number[], list?: Sum['parts']): { inner: number[]; outer: number[]; here: number; there: number } | null => {
+      const inner: number[] = [];
+      const outer: number[] = [];
+      let here = none;
+      let there = whole;
+      for (const { k, inside, outside } of parts) {
+        const { sign, target } = cages[k];
+        let open = 0;
+        let openOut = 0;
+        for (const cell of inside) if (!isOne(marks[cell])) open++;
+        for (const cell of outside) if (!isOne(marks[cell])) openOut++;
+        if (open > 0 && outside.length === 0) {
+          const fixed = always(k, marks);
+          if (fixed !== null) {
+            here = join(here, fixed);
+            list?.push({ cage: k, amount: fixed, outside: [] });
+            continue;
+          }
+        }
+        if (openOut < open && sign === (times ? '×' : '+')) {
+          here = join(here, target);
+          list?.push({ cage: k, amount: target, outside: outside.flatMap((cell) => (isOne(marks[cell]) ? [lowest(marks[cell])] : [])) });
+          for (const cell of outside) {
+            if (isOne(marks[cell])) there = join(there, lowest(marks[cell]));
+            else outer.push(cell);
+          }
+        } else {
+          for (const cell of inside) {
+            if (isOne(marks[cell])) {
+              here = join(here, lowest(marks[cell]));
+              list?.push({ amount: lowest(marks[cell]), outside: [] });
+            } else inner.push(cell);
+          }
+        }
+        if (inner.length + outer.length > MOST_OPEN) return null;
+      }
+      return inner.length + outer.length > 0 ? { inner, outer, here, there } : null;
+    };
+
     return {
       tool,
       lines: group,
       cells: parts.flatMap(({ k }) => cages[k].cells),
+      sum(marks) {
+        const list: Sum['parts'] = [];
+        const it = weigh(marks, list);
+        return it && { whole, parts: list, inner: it.inner, outer: it.outer };
+      },
       strikes(marks) {
-        // The inner cells and `here` come to the same as the outer cells and `there`.
-        const inner: number[] = [];
-        const outer: number[] = [];
-        let here = none;
-        let there = whole;
         const struck: Struck = [];
-        for (const { k, inside, outside } of parts) {
-          let open = 0;
-          let openOut = 0;
-          for (const cell of inside) if (!isOne(marks[cell])) open++;
-          for (const cell of outside) if (!isOne(marks[cell])) openOut++;
-          if (open > 0 && outside.length === 0) {
-            const fixed = always(k, marks);
-            if (fixed !== null) {
-              here = join(here, fixed);
-              continue;
-            }
-          }
-          if (openOut < open && cages[k].sign === (times ? '×' : '+')) {
-            here = join(here, cages[k].target);
-            for (const cell of outside) {
-              if (isOne(marks[cell])) there = join(there, lowest(marks[cell]));
-              else outer.push(cell);
-            }
-          } else {
-            for (const cell of inside) {
-              if (isOne(marks[cell])) here = join(here, lowest(marks[cell]));
-              else inner.push(cell);
-            }
-          }
-          if (inner.length + outer.length > MOST_OPEN) return struck;
-        }
+        const it = weigh(marks);
+        if (!it) return struck;
+        const { inner, outer, here, there } = it;
         const few = [...inner, ...outer];
-        if (few.length === 0) return struck;
 
         // Two of these cells may share a cage, which then has its say as well.
         const shared = [...new Set(few.map((cell) => cageOf[cell]))].flatMap((k) => {

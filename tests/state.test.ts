@@ -106,8 +106,23 @@ test('Check finds the wrong digits, and Restart leaves nothing behind', () => {
   game.forceDigit(1, (solution[1] % 5) + 1);
   assert.deepEqual(game.wrongCells(), [1]);
   assert.equal(game.emptyCells().length, 23);
+  game.checks = 2;
   game.restart();
-  assert.ok(game.untouched && !game.canUndo && !game.canRedo);
+  assert.ok(game.untouched && !game.canUndo && !game.canRedo && game.checks === 0);
   solution.forEach((digit, cell) => game.forceDigit(cell, digit));
   assert.ok(game.solved);
+});
+
+test('hints and checks are counted from one visit to the next', () => {
+  const game = start();
+  game.hints++;
+  game.checks += 2;
+  // Undo takes back what a hint filled in, and not that it was asked for.
+  game.forceDigit(0, game.puzzle.solution[0]);
+  game.undo();
+  const again = new Game(game.id, game.puzzle, JSON.parse(JSON.stringify(game.toSave())));
+  assert.deepEqual([again.hints, again.checks], [1, 2]);
+  const { hints, checks, ...older } = game.toSave();
+  const old = new Game(game.id, game.puzzle, older);
+  assert.deepEqual([old.hints, old.checks], [0, 0]);
 });

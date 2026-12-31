@@ -21,14 +21,15 @@ const KIT: Record<LineTool, HintTool[]> = {
 };
 
 /** A deduction of this game as the kit takes it, with what a hint has to name. */
-export type Reason = HintRule & Pick<Rule, 'tool' | 'cage' | 'lines'>;
+export type Reason = HintRule & Pick<Rule, 'tool' | 'cage' | 'lines' | 'sum'>;
 
 /** The kit asks with the marks of the rule's own cells, and wants to know what they leave. */
-const reason = (size: number, { tool, cage, lines, cells, strikes }: Rule): Reason => ({
+const reason = (size: number, { tool, cage, lines, cells, strikes, sum }: Rule): Reason => ({
   tool,
   cage,
   lines,
   cells,
+  sum,
   keep(masks) {
     const marks = new Array<number>(size * size).fill(allDigits(size));
     cells.forEach((cell, j) => (marks[cell] = masks[j]));

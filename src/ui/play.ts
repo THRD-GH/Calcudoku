@@ -3,6 +3,7 @@
  * numbers on one side and the tools on the other. In a window too low for that the keys
  * are beside the board. Nothing else is on it.
  */
+import { geometryOf, hintTools } from '../core/hints.ts';
 import { possible } from '../core/possible.ts';
 import { displayPuzzleId } from '../core/types.ts';
 import type { Puzzle, PuzzleId } from '../core/types.ts';
@@ -10,7 +11,9 @@ import { Game } from '../game/state.ts';
 import type { SavedGame } from '../game/state.ts';
 import { el, formatTime, many } from '../kit/dom.ts';
 import { fireworks } from '../kit/fireworks.ts';
+import { findHint } from '../kit/hint.ts';
 import { backIcon, checkIcon, eraseIcon, hintIcon, marksIcon, pauseIcon, playIcon, redoIcon, undoIcon } from '../kit/icons.ts';
+import { keepClear } from '../kit/keep-clear.ts';
 import { digitKey } from '../kit/keys.ts';
 import { confirmDialog, openOverlay, overlaysOpen, toast } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
@@ -20,6 +23,7 @@ import { BELTS } from './belt.ts';
 import { Board } from './board.ts';
 import { tapsToTakeBack } from './double-tap.ts';
 import type { DigitTap } from './double-tap.ts';
+import { cellName, hintText } from './hint-text.ts';
 import { holdLight } from './hold-light.ts';
 import { nextIcon, restartIcon } from './icons.ts';
 
@@ -37,6 +41,7 @@ export class Play {
   readonly game: Game;
   private readonly app: AppContext;
   private readonly board: Board;
+  private readonly keys: HTMLElement;
   private readonly clock = el('button', { class: 'clock', type: 'button', 'aria-label': 'Time' });
   private readonly undoKey = this.key('edit', 'Undo', undoIcon());
   private readonly redoKey = this.key('edit', 'Redo', redoIcon());
@@ -62,12 +67,13 @@ export class Play {
       this.clock.classList.toggle('hidden-time');
       this.tick();
     });
+    this.keys = this.controls();
     this.node = el(
       'div',
       { class: 'play', style: `--n:${puzzle.size}` },
       this.bar(),
       el('div', { class: 'board-area' }, this.board.node),
-      this.controls(),
+      this.keys,
     );
     this.select(this.game.emptyCells()[0] ?? 0);
     this.tick();
@@ -163,7 +169,7 @@ export class Play {
 
     const marks = this.bind(this.key('aid', 'Marks', marksIcon(), true), () => this.fillMarks(), true, false);
     const check = this.bind(this.key('aid', 'Check', checkIcon(), true), () => this.check(), true, false);
-    const hint = this.bind(this.key('aid', 'Hint', hintIcon()), () => toast('Hints are not built yet.'), false, false);
+    const hint = this.bind(this.key('aid', 'Hint', hintIcon()), () => this.hint(), false, false);
     const erase = this.bind(this.key('edit', 'Clear', eraseIcon(), true), () => this.erase(), true, true);
     this.bind(this.undoKey, () => this.move(this.game.undo()), false, true);
     this.bind(this.redoKey, () => this.move(this.game.redo()), false, true);
@@ -234,6 +240,7 @@ export class Play {
   }
 
   private changed(): void {
+    this.board.spotlight([]);
     this.paint();
     if (this.game.solved) return this.win();
     this.app.keep(this.game);
@@ -242,10 +249,60 @@ export class Play {
 
   private check(): void {
     const wrong = this.game.wrongCells();
+    this.game.checks++;
     this.game.flagged = new Set(wrong);
     this.paint();
+    this.app.keep(this.game);
     const left = this.game.emptyCells().length;
     toast(wrong.length ? `${many(wrong.length, 'wrong digit')} marked.` : `Nothing wrong so far. ${many(left, 'cell')} to go.`);
+  }
+
+  /**
+   * Which digit comes next, and why. It is only filled in if the player asks for that,
+   * because a hint that is followed on the board teaches something.
+   */
+  private hint(): void {
+    const { puzzle, values } = this.game;
+    const wrong = this.game.wrongCells().length;
+    if (wrong > 0) {
+      // A hint is worked out from what is on the board, so that has to be right.
+      toast(`${many(wrong, 'entry is', 'entries are')} wrong. Check shows which ${wrong === 1 ? 'one' : 'ones'}.`);
+      return;
+    }
+    const found = findHint(values, geometryOf(puzzle.size), { tools: hintTools(puzzle.size, puzzle.cages) });
+    if (!found) return;
+    const { title, answer, why, cells } = hintText(puzzle, values, found);
+    this.board.spotlight(cells);
+    // The cell that was picked before would look like a part of the hint.
+    this.select(found.cell);
+
+    const button = (label: string, act: () => void, more = ''): HTMLElement => {
+      const node = el('button', { class: `btn ${more}`.trim(), type: 'button' }, label);
+      node.addEventListener('click', () => {
+        close();
+        act();
+      });
+      return node;
+    };
+    const fill = (): void => {
+      this.game.hints++;
+      this.game.forceDigit(found.cell, found.digit);
+      this.changed();
+    };
+    const named = cells.slice(0, 12).map((cell) => cellName(puzzle.size, cell)).join(', ');
+    const more = cells.length > 12 ? ` and ${cells.length - 12} more` : '';
+    const panel = el(
+      'div',
+      { class: 'panel hint' },
+      el('h2', {}, title),
+      el('p', { class: 'summary' }, answer),
+      el('p', {}, why),
+      el('p', { class: 'summary' }, `Highlighted: ${named}${more}`),
+      el('div', { class: 'panel-footer two' }, button('Just show me', () => {}), button('Fill it in', fill, 'primary')),
+    );
+    const close = openOverlay(() => panel, { overlayClass: 'hint-sheet', onClosed: () => letGo() });
+    // Not on the cells it is about, whatever the window does while it is open.
+    const letGo = keepClear(panel.parentElement!, panel, { board: this.board.node, buttons: this.keys, spots: this.board.nodesOf(cells), widest: 480 });
   }
 
   private setPaused(on: boolean): void {
@@ -269,6 +326,7 @@ export class Play {
     const again = (): void => {
       this.game.restart();
       this.finished = false;
+      this.board.spotlight([]);
       this.setPaused(false);
       this.app.keep(this.game);
       this.select(0);
@@ -287,7 +345,7 @@ export class Play {
   }
 
   private showWin(): void {
-    const { id, time } = this.game;
+    const { id, time, hints, checks } = this.game;
     const button = (label: string, act: () => void, more = ''): HTMLElement => {
       const node = el('button', { class: `btn ${more}`.trim(), type: 'button' }, label);
       node.addEventListener('click', () => {
@@ -302,6 +360,7 @@ export class Play {
       el('h2', {}, 'Solved'),
       el('p', { class: 'won-time' }, formatTime(time)),
       el('p', {}, `${displayPuzzleId(id)} · ${BELTS[id.level].name}`),
+      el('p', { class: 'summary' }, `${many(hints, 'hint')}, ${many(checks, 'check')}`),
       el('div', { class: 'actions' }, button('Main menu', () => this.app.goMenu()), button('New puzzle', () => this.next(), 'primary')),
     );
     // The board is not darkened behind it, and a tap beside the box leaves only the board.
@@ -315,32 +374,54 @@ export class Play {
 
   // --------------------------------------------------------- the page around it
 
+  /** The letters are those of the other DanDoku games. */
   onKey(e: KeyboardEvent): void {
     if (overlaysOpen() > 0 || this.paused || this.finished) return;
-    if (e.ctrlKey || e.metaKey) {
-      const key = e.key.toLowerCase();
-      if (key !== 'z' && key !== 'y') return;
+    // In lower case, so that Caps Lock changes nothing.
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      // Those belong to the browser. Only undo and redo are ours as well.
+      if (e.altKey || (key !== 'z' && key !== 'y')) return;
       e.preventDefault();
       this.move(key === 'y' || e.shiftKey ? this.game.redo() : this.game.undo());
       return;
     }
     const { size } = this.game.puzzle;
     const pressed = digitKey(e);
-    const steps: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-    if (pressed && pressed.digit >= 1 && pressed.digit <= size) {
+    if (pressed) {
       e.preventDefault();
+      // A key that is held down repeats itself, and that is not a second press.
+      if (e.repeat || pressed.digit > size) return;
       if (pressed.shift) this.answer(pressed.digit);
       else this.tap(pressed.digit);
-    } else if (e.key in steps) {
-      e.preventDefault();
-      const [down, right] = steps[e.key];
+      return;
+    }
+    const step = (down: number, right: number): void => {
       const row = Math.floor(this.selected / size) + down;
       const col = (this.selected % size) + right;
       if (row >= 0 && row < size && col >= 0 && col < size) this.select(row * size + col);
-    } else if (e.key === 'Backspace' || e.key === 'Delete') {
-      e.preventDefault();
-      this.erase();
-    }
+    };
+    const does: Record<string, () => void> = {
+      ArrowUp: () => step(-1, 0),
+      ArrowDown: () => step(1, 0),
+      ArrowLeft: () => step(0, -1),
+      ArrowRight: () => step(0, 1),
+      Backspace: () => this.erase(),
+      Delete: () => this.erase(),
+      0: () => this.erase(),
+      z: () => this.move(e.shiftKey ? this.game.redo() : this.game.undo()),
+      u: () => this.move(e.shiftKey ? this.game.redo() : this.game.undo()),
+      y: () => this.move(this.game.redo()),
+      m: () => this.fillMarks(),
+      // These two are counted, so they go off once however long the key is down. A key cannot
+      // be held like a button, and Shift is what it has instead.
+      h: () => void (e.repeat || this.hint()),
+      c: () => void (e.repeat || (e.shiftKey ? this.check() : toast('Check needs Shift+C.'))),
+    };
+    const act: (() => void) | undefined = does[key];
+    if (!act) return;
+    e.preventDefault();
+    act();
   }
 
   /** The page is hidden or seen again. Time passes only while it can be seen. */

@@ -5,9 +5,9 @@ holds each digit once, and the digits of each cage make its number with its sign
 12× in two cells of a 6×6 board is 2 and 6, or 3 and 4.
 
 It is being built. What there is so far: the puzzles, a main page to choose them
-from, the page to play them on, and the way back to a game that was left unfinished.
-Hints are worked out, but the page does not show them yet. Still missing are help,
-stats, most of the settings and playing offline. `npm install`, then `npm run dev`.
+from, the page to play them on, hints, and the way back to a game that was left
+unfinished. Still missing are help, stats, most of the settings and playing offline.
+`npm install`, then `npm run dev`.
 
 ## The boards
 
@@ -37,6 +37,17 @@ of its puzzle.
 
 The number of deductions belongs to a belt as well. It grows from belt to belt and
 from size to size: `STEPS` in [src/core/generator.ts](src/core/generator.ts).
+
+## Hints
+
+A hint names the digit that comes next and the first thing to see on the way to it. It
+goes by the digits on the board, not by the pencil marks, and it is counted only if the
+player has it filled in. If a digit on the board is wrong, that is said first.
+
+Its words are in [src/ui/hint-text.ts](src/ui/hint-text.ts).
+[tests/hint-text.test.ts](tests/hint-text.test.ts) reads every sentence again and holds
+it against the solution, because the right digit for a wrong reason would be worse than
+no hint.
 
 ## How a puzzle is made
 

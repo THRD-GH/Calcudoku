@@ -52,6 +52,8 @@ export class Board {
   private readonly cells: HTMLElement[] = [];
   private readonly digits: HTMLElement[] = [];
   private readonly marks: HTMLElement[] = [];
+  /** The cells a hint speaks of. */
+  private spotlit = new Set<number>();
 
   constructor(puzzle: Puzzle) {
     this.puzzle = puzzle;
@@ -114,6 +116,15 @@ export class Board {
     return cell && this.node.contains(cell) ? Number(cell.dataset.cell) : -1;
   }
 
+  nodesOf(cells: readonly number[]): HTMLElement[] {
+    return cells.map((cell) => this.cells[cell]);
+  }
+
+  /** Marks these cells, and no others, from the next time the board is painted. */
+  spotlight(cells: readonly number[]): void {
+    this.spotlit = new Set(cells);
+  }
+
   focus(cell: number): void {
     this.cells[cell]?.focus({ preventScroll: true });
   }
@@ -134,6 +145,7 @@ export class Board {
         !picked && inLine && 'peer',
         !picked && selected >= 0 && value !== 0 && value === values[selected] && 'same',
         wrong.has(cell) && 'wrong',
+        this.spotlit.has(cell) && 'spotlit',
       ]
         .filter(Boolean)
         .join(' ');

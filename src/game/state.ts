@@ -10,6 +10,9 @@ export interface Position {
 /** What is kept of a puzzle from one visit to the next. */
 export interface SavedGame extends Position {
   elapsedMs: number;
+  /** Not in games that were kept before there were hints. */
+  hints?: number;
+  checks?: number;
 }
 
 /** How many steps can be taken back. */
@@ -23,6 +26,9 @@ export class Game {
   marks: number[];
   /** Cells that Check has found wrong, until something is changed in them. */
   flagged = new Set<number>();
+  /** How many hints were filled in, and how often Check was used. */
+  hints: number;
+  checks: number;
 
   private past: Position[] = [];
   private future: Position[] = [];
@@ -35,6 +41,8 @@ export class Game {
     this.values = saved?.values.slice() ?? puzzle.solution.map(() => 0);
     this.marks = saved?.marks.slice() ?? puzzle.solution.map(() => 0);
     this.elapsedMs = saved?.elapsedMs ?? 0;
+    this.hints = saved?.hints ?? 0;
+    this.checks = saved?.checks ?? 0;
   }
 
   // ------------------------------------------------------------------- entries
@@ -91,7 +99,7 @@ export class Game {
     return true;
   }
 
-  /** From the beginning: an empty board, nothing to take back, and the clock at 0. */
+  /** From the beginning: an empty board, nothing to take back, and the clock and the counts at 0. */
   restart(): void {
     this.values.fill(0);
     this.marks.fill(0);
@@ -99,6 +107,8 @@ export class Game {
     this.past = [];
     this.future = [];
     this.elapsedMs = 0;
+    this.hints = 0;
+    this.checks = 0;
     if (this.runningSince !== null) this.runningSince = Date.now();
   }
 
@@ -162,6 +172,6 @@ export class Game {
   }
 
   toSave(): SavedGame {
-    return { values: this.values, marks: this.marks, elapsedMs: this.time };
+    return { values: this.values, marks: this.marks, elapsedMs: this.time, hints: this.hints, checks: this.checks };
   }
 }
