@@ -27,6 +27,8 @@ import { openSettings } from './ui/settings.ts';
 const settings = loadSettings();
 const root = document.getElementById('app')!;
 let play: Play | null = null;
+/** The puzzle that was solved last. Until another one is opened, its board can be looked at again. */
+let solved: Play | null = null;
 /** Whether the main page is up. */
 let onMenu = true;
 
@@ -55,6 +57,7 @@ let turn = 0;
 
 function leave(): number {
   play?.close();
+  if (play) solved = play.finished ? play : null;
   play = null;
   return ++turn;
 }
@@ -83,10 +86,15 @@ function waiting(id: PuzzleId): HTMLElement {
   return el('div', { class: 'loading' }, el('div', { class: 'spinner', 'aria-hidden': 'true' }), el('p', {}, `Building ${displayPuzzleId(id)}…`), cancel);
 }
 
-function begin(id: PuzzleId, puzzle: Puzzle, saved?: UnfinishedGame): void {
-  play = new Play(app, id, puzzle, saved ?? null);
+function showPlay(page: Play): void {
+  play = page;
   onMenu = false;
-  show(play.node);
+  show(page.node);
+  page.open();
+}
+
+function begin(id: PuzzleId, puzzle: Puzzle, saved?: UnfinishedGame): void {
+  showPlay(new Play(app, id, puzzle, saved ?? null));
   next.set(poolKey(id), nextOf(id));
   void prepare(next.get(poolKey(id))!);
 }
@@ -136,6 +144,14 @@ const app: AppContext = {
     app.play(id);
   },
   play: (id) => void open(id),
+  get finishedBoard() {
+    return solved?.game.id ?? null;
+  },
+  showFinished() {
+    const board = solved;
+    leave();
+    if (board) showPlay(board);
+  },
   keep(game) {
     if (game.solved) return;
     // A puzzle that was only looked at leaves nothing behind.

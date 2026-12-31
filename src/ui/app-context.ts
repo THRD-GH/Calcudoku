@@ -17,6 +17,10 @@ export interface AppContext {
   playNew(pool: Pool): void;
   /** One puzzle. If it was begun before, it goes on from there. */
   play(id: PuzzleId): void;
+  /** The puzzle that was solved last, for as long as no other one has been opened. */
+  readonly finishedBoard: PuzzleId | null;
+  /** Its board again, to be looked at. */
+  showFinished(): void;
   /** Write down how a puzzle stands. */
   keep(game: Game): void;
   /** It is solved. */

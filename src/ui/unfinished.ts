@@ -6,14 +6,24 @@ import { unfinishedGames as list } from '../kit/unfinished.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS } from './belt.ts';
 
-/** The way back to what was left unfinished: straight into the game if there is one, or to a list. Null if there is none. */
-export function resumeButton(app: AppContext): HTMLElement | null {
+/** The row under the belts: back to what was left unfinished, and to the board that was just finished. Null if there is neither. */
+export function carryOn(app: AppContext): HTMLElement | null {
+  const button = (words: string, act: () => void, more = ''): HTMLElement => {
+    const node = el('button', { class: `resume-open ${more}`.trim(), type: 'button' }, words);
+    node.addEventListener('click', act);
+    return node;
+  };
   const games = unfinishedGames();
-  if (games.length === 0) return null;
-  const words = games.length === 1 ? `Resume ${displayPuzzleId(games[0].id)}` : `${games.length} unfinished games`;
-  const button = el('button', { class: 'resume-open', type: 'button' }, words);
-  button.addEventListener('click', () => (games.length === 1 ? app.play(games[0].id) : openList(app)));
-  return button;
+  const { finishedBoard } = app;
+  const row: HTMLElement[] = [];
+  if (games.length === 1) row.push(button(`Resume ${displayPuzzleId(games[0].id)}`, () => app.play(games[0].id)));
+  if (games.length > 1) row.push(button(`${games.length} unfinished games`, () => openList(app)));
+  if (finishedBoard) {
+    const back = button('Finished board', () => app.showFinished(), 'plain');
+    back.setAttribute('aria-label', `Finished board ${displayPuzzleId(finishedBoard)}`);
+    row.push(back);
+  }
+  return row.length > 0 ? el('div', { class: 'carry-on' }, ...row) : null;
 }
 
 function openList(app: AppContext): void {

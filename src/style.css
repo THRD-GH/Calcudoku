@@ -424,11 +424,18 @@ p {
   letter-spacing: 0.06em;
 }
 
-/* Back to what was left unfinished: the one thing on the page that stands out. */
-.resume-open {
-  min-height: 2.9rem;
+/* Back to what was left unfinished, the one thing on the page that stands out, and beside it the finished board. */
+.carry-on {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
   margin: 0.2rem 4px 4px 0;
-  padding: 0.6rem;
+}
+
+.resume-open {
+  flex: 1 1 auto;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.5rem;
   background: var(--primary-bg);
   border-color: var(--primary-bg);
   color: var(--primary-text);
@@ -438,6 +445,14 @@ p {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.resume-open.plain {
+  background: var(--panel);
+  border-color: var(--line);
+  color: inherit;
+  box-shadow: 4px 4px 0 var(--line);
 }
 
 .resume-open:active {
@@ -864,6 +879,20 @@ p {
   background: var(--primary-bg);
   border-color: var(--primary-bg);
   color: var(--primary-text);
+}
+
+/* The box after a win: the finished board can be seen beside it, and the fireworks bring their own night. */
+.overlay.undimmed {
+  background: transparent;
+}
+
+.won-time {
+  margin: 0.2rem 0 0.1rem;
+  font-size: 2.4rem;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* What is in Settings: a name, a line about it, and the buttons under it. */

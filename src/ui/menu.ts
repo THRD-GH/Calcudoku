@@ -7,7 +7,7 @@ import { themeToggle } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS, belt } from './belt.ts';
 import { boardIcon } from './board-icon.ts';
-import { resumeButton } from './unfinished.ts';
+import { carryOn } from './unfinished.ts';
 
 /** The main page: which board, and which belt. */
 export function buildMenu(app: AppContext): HTMLElement {
@@ -31,7 +31,7 @@ export function buildMenu(app: AppContext): HTMLElement {
     ),
     sizePicker(app),
     el('section', { class: 'levels' }, el('h2', { text: 'Choose a belt' }), ...LEVELS.map((level) => levelRow(app, level))),
-    resumeButton(app),
+    carryOn(app),
   );
 }
 

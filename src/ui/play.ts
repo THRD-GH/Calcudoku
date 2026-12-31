@@ -9,17 +9,25 @@ import type { Puzzle, PuzzleId } from '../core/types.ts';
 import { Game } from '../game/state.ts';
 import type { SavedGame } from '../game/state.ts';
 import { el, formatTime, many } from '../kit/dom.ts';
+import { fireworks } from '../kit/fireworks.ts';
 import { backIcon, checkIcon, eraseIcon, hintIcon, marksIcon, pauseIcon, playIcon, redoIcon, undoIcon } from '../kit/icons.ts';
 import { digitKey } from '../kit/keys.ts';
 import { confirmDialog, openOverlay, overlaysOpen, toast } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
 import { themeToggle } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
+import { BELTS } from './belt.ts';
 import { Board } from './board.ts';
 import { tapsToTakeBack } from './double-tap.ts';
 import type { DigitTap } from './double-tap.ts';
 import { holdLight } from './hold-light.ts';
 import { nextIcon, restartIcon } from './icons.ts';
+
+/**
+ * The full board can be seen for a moment before the box with the time comes up. A finger that
+ * has written the last digit with two quick taps is off the screen by then as well.
+ */
+const WIN_BOX_MS = 480;
 
 /** The four colours of the keys say what a key does before its drawing is read. */
 type Group = 'edit' | 'aid' | 'session';
@@ -33,11 +41,12 @@ export class Play {
   private readonly undoKey = this.key('edit', 'Undo', undoIcon());
   private readonly redoKey = this.key('edit', 'Redo', redoIcon());
   private readonly pauseKey = this.key('session', 'Pause', pauseIcon());
-  private readonly ticker: ReturnType<typeof setInterval>;
+  private ticker?: ReturnType<typeof setInterval>;
+  private winBox?: ReturnType<typeof setTimeout>;
   private selected = -1;
   private paused = false;
   /** Solved: the board is only there to be looked at. */
-  private finished = false;
+  finished = false;
   private taps: DigitTap[] = [];
 
   constructor(app: AppContext, id: PuzzleId, puzzle: Puzzle, saved: SavedGame | null) {
@@ -62,8 +71,20 @@ export class Play {
     );
     this.select(this.game.emptyCells()[0] ?? 0);
     this.tick();
-    this.game.start();
+  }
+
+  /** It is on the screen, for the first time or once more. */
+  open(): void {
+    this.seen(true);
     this.ticker = setInterval(() => this.tick(), 500);
+  }
+
+  /** It has gone from the screen. */
+  close(): void {
+    clearInterval(this.ticker);
+    clearTimeout(this.winBox);
+    this.game.pause();
+    this.app.keep(this.game);
   }
 
   private bar(): HTMLElement {
@@ -262,31 +283,30 @@ export class Play {
     this.app.finish(this.game);
     this.paint();
     this.tick();
-    openOverlay(
-      (close) => {
-        const button = (label: string, act: () => void, more = ''): HTMLElement => {
-          const node = el('button', { class: `btn ${more}`.trim(), type: 'button' }, label);
-          node.addEventListener('click', () => {
-            close();
-            act();
-          });
-          return node;
-        };
-        return el(
-          'div',
-          { class: 'panel' },
-          el('h2', { text: 'Solved' }),
-          el('p', { text: `${displayPuzzleId(this.game.id)} in ${formatTime(this.game.time)}.` }),
-          el(
-            'div',
-            { class: 'actions' },
-            button('Main menu', () => this.app.goMenu()),
-            button('New puzzle', () => this.next(), 'primary'),
-          ),
-        );
-      },
-      { readFirst: true },
+    this.winBox = setTimeout(() => this.showWin(), WIN_BOX_MS);
+  }
+
+  private showWin(): void {
+    const { id, time } = this.game;
+    const button = (label: string, act: () => void, more = ''): HTMLElement => {
+      const node = el('button', { class: `btn ${more}`.trim(), type: 'button' }, label);
+      node.addEventListener('click', () => {
+        close();
+        act();
+      });
+      return node;
+    };
+    const panel = el(
+      'div',
+      { class: 'panel' },
+      el('h2', {}, 'Solved'),
+      el('p', { class: 'won-time' }, formatTime(time)),
+      el('p', {}, `${displayPuzzleId(id)} · ${BELTS[id.level].name}`),
+      el('div', { class: 'actions' }, button('Main menu', () => this.app.goMenu()), button('New puzzle', () => this.next(), 'primary')),
     );
+    // The board is not darkened behind it, and a tap beside the box leaves only the board.
+    const close = openOverlay(() => panel, { readFirst: true, overlayClass: 'undimmed', onClosed: () => stop() });
+    const stop = fireworks({ above: panel });
   }
 
   private tick(): void {
@@ -328,11 +348,5 @@ export class Play {
     if (this.paused || this.finished) return;
     if (visible) this.game.start();
     else this.game.pause();
-  }
-
-  close(): void {
-    clearInterval(this.ticker);
-    this.game.pause();
-    this.app.keep(this.game);
   }
 }
