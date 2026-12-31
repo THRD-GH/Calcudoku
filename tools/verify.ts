@@ -2,15 +2,10 @@
  * Makes the first puzzles of every belt on every board, checks them, and says what each belt
  * is like and how long its puzzles take to make.
  *
- *   node tools/verify.ts [how many of each] [threads]
+ *   node tools/verify.ts [how many of each] [threads] [only this size]
  *
  * One solution is counted by tests/count.ts, which shares no code with the
- * solver of the game.
- *
- * A puzzle that turns up twice, turned and mirrored ones included, is a fault on
- * the larger boards: there are so many of them that it can only come from the
- * random numbers. A belt on 4x4 has no more than some thousands of different
- * puzzles, so there a few come twice, and they are only counted.
+ * solver of the game. No puzzle may turn up twice, not even turned or mirrored.
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -18,7 +13,7 @@ import { makesTarget } from '../src/core/cages.ts';
 import { STEPS, puzzleFor } from '../src/core/generator.ts';
 import { linesOf } from '../src/core/lines.ts';
 import { rate } from '../src/core/solver.ts';
-import { LEVELS, SIGNS, SIZES, formatPuzzleId } from '../src/core/types.ts';
+import { LEVELS, MOST_PUZZLES, SIGNS, SIZES, formatPuzzleId } from '../src/core/types.ts';
 import type { Puzzle, PuzzleId } from '../src/core/types.ts';
 import { countSolutions } from '../tests/count.ts';
 
@@ -92,7 +87,10 @@ if (!isMainThread) {
 } else {
   const each = Number(process.argv[2] ?? 100);
   const threads = Number(process.argv[3] ?? Math.max(1, availableParallelism() - 2));
-  const jobs = SIZES.flatMap((size) => LEVELS.flatMap((level) => Array.from({ length: each }, (_, i): PuzzleId => ({ size, level, number: i + 1 }))));
+  const sizes = SIZES.filter((size) => !process.argv[4] || size === Number(process.argv[4]));
+  const jobs = sizes.flatMap((size) =>
+    LEVELS.flatMap((level) => Array.from({ length: Math.min(each, MOST_PUZZLES[size]) }, (_, i): PuzzleId => ({ size, level, number: i + 1 }))),
+  );
   const reports: Report[] = [];
   let next = 0;
   await Promise.all(
@@ -113,7 +111,7 @@ if (!isMainThread) {
     ),
   );
   const at = (list: number[], part: number): number => [...list].sort((a, b) => a - b)[Math.floor(part * (list.length - 1))];
-  for (const size of SIZES) {
+  for (const size of sizes) {
     const own = LEVELS.map((level) => reports.filter((r) => r.id.size === size && r.id.level === level));
     const cell = (list: Report[]): string => `${at(list.map((r) => r.steps), 0)}-${at(list.map((r) => r.steps), 0.5)}-${at(list.map((r) => r.steps), 1)}`;
     console.log(`${size}x${size}  deductions, fewest-usual-most: ${own.map((list, i) => `${i + 1}: ${cell(list)}`).join('  ')}`);
@@ -123,17 +121,15 @@ if (!isMainThread) {
   }
   const twice = new Map<string, string>();
   let faults = 0;
-  let repeats = 0;
   for (const { id, faults: own, shape } of reports) {
     const name = formatPuzzleId(id);
-    if (twice.has(shape) && id.size === 4) repeats++;
-    else if (twice.has(shape)) own.push(`the same as ${twice.get(shape)}`);
+    if (twice.has(shape)) own.push(`the same as ${twice.get(shape)}`);
     twice.set(shape, name);
     if (own.length) {
       faults++;
       console.log(`${name}: ${own.join(', ')}`);
     }
   }
-  console.log(`${reports.length} puzzles, ${faults} with a fault, ${repeats} on 4x4 that came before`);
+  console.log(`${reports.length} puzzles, ${faults} with a fault`);
   if (faults) process.exitCode = 1;
 }

@@ -42,6 +42,13 @@ export interface Puzzle {
   number: number;
 }
 
+/**
+ * How many puzzles a belt can have on each board. A 4×4 board can be filled with digits in
+ * only 576 ways, and up to that number it is certain that no puzzle comes twice. The larger
+ * boards have more than anybody will ask for.
+ */
+export const MOST_PUZZLES: Record<Size, number> = { 4: 576, 5: Infinity, 6: Infinity, 7: Infinity };
+
 /** A puzzle's name: its board, its level, and a number within the two. */
 export interface PuzzleId {
   size: Size;
@@ -58,8 +65,9 @@ export function parsePuzzleId(raw: string): PuzzleId | null {
   const match = ID_PATTERN.exec(raw.trim());
   if (!match) return null;
   const size = Number(match[1]);
-  if (!isSize(size)) return null;
-  return { size, level: Number(match[2]) as Level, number: Number(match[3]) };
+  const number = Number(match[3]);
+  if (!isSize(size) || number < 1 || number > MOST_PUZZLES[size]) return null;
+  return { size, level: Number(match[2]) as Level, number };
 }
 
 /** The name a player sees. KCD4-104 is KC for Calcudoku, D for the difficult board, the blue belt, number 104. */

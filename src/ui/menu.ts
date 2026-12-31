@@ -1,6 +1,6 @@
 import { LEVELS, SIZES, SIZE_LABELS } from '../core/types.ts';
 import type { Level } from '../core/types.ts';
-import { solvedIn } from '../game/storage.ts';
+import { puzzlesOn, solvedIn } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
 import { settingsIcon } from '../kit/icons.ts';
 import { themeToggle } from '../kit/theme.ts';
@@ -56,7 +56,7 @@ function levelRow(app: AppContext, level: Level): HTMLElement {
   const { name, rank, descriptor, asks } = BELTS[level];
   const { size, poolSize } = app.settings;
   const done = solvedIn({ size, level }, poolSize);
-  const left = poolSize - done;
+  const left = puzzlesOn(size, poolSize) - done;
   const line = el('span', { class: 'belt-line' });
   line.append(belt(level, 40), el('span', { class: 'name', text: name }));
   const play = el(

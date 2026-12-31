@@ -10,6 +10,7 @@ import {
   loadHistory,
   loadSettings,
   numbersToPlay,
+  puzzlesOn,
   recordFinish,
   saveSettings,
   solvedIn,
@@ -95,4 +96,11 @@ test('a belt gives what is neither solved nor begun, for as long as there is som
   assert.deepEqual(left(), [1, 2, 3, 4, 5]);
   assert.equal(solvedIn(belt, 5), 5);
   assert.equal(solvedIn(belt, 3), 3);
+});
+
+test('a belt on 4×4 ends where puzzles would come twice', () => {
+  assert.deepEqual(POOL_SIZES.map((count) => puzzlesOn(4, count)), [500, 576, 576, 576]);
+  assert.deepEqual(POOL_SIZES.map((count) => puzzlesOn(5, count)), POOL_SIZES);
+  const numbers = numbersToPlay({ size: 4, level: 5 }, 5000);
+  assert.deepEqual([numbers.length, numbers.at(-1)], [576, 576]);
 });

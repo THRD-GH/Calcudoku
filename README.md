@@ -53,10 +53,15 @@ milliseconds, for a brown or black one hundreds of tries, sometimes thousands, a
 part of a second. It is done in a worker, and the next puzzle is made while the one before
 it is played.
 
+A belt on 4×4 ends at 576 puzzles. That is how many ways there are to fill a 4×4 board with
+digits, and it is as far as it is certain that no puzzle comes twice, turned and mirrored
+ones included: for each way to cut the board into cages, every number of a belt takes
+different digits.
+
 | Command | What it does |
 |---|---|
 | `npm test` | The tests. They count solutions with a second solver that shares no code with the first. |
-| `npm run verify` | Makes the first 100 puzzles of each belt on each board and checks them: one solution, the right belt, and none of them twice, not even turned or mirrored. On 4×4 there are not that many different boards, so a few do come twice, and it says how many. `npm run verify 500` takes a few minutes. |
+| `npm run verify` | Makes the first 100 puzzles of each belt on each board and checks them: one solution, the right belt, and none of them twice, not even turned or mirrored. `npm run verify 500` takes a few minutes. |
 
 Once the game is out, nothing in `src/core` may change which puzzle a number makes:
 people will have solved them and passed their numbers on. One of the tests watches that.

@@ -5,7 +5,7 @@
  * Everything is read again each time it is needed: the game may be open in another tab,
  * and that one has its own things to write down.
  */
-import { formatPuzzleId, isSize } from '../core/types.ts';
+import { MOST_PUZZLES, formatPuzzleId, isSize } from '../core/types.ts';
 import type { Puzzle, PuzzleId, Size } from '../core/types.ts';
 import { read, write } from '../kit/stored.ts';
 import type { ThemeSettings } from '../kit/theme.ts';
@@ -31,7 +31,7 @@ export const POOL_SIZES = [500, 1000, 2500, 5000];
 export interface Settings extends ThemeSettings {
   /** The board that is chosen on the main page. */
   size: Size;
-  /** How many puzzles each belt has on each board. */
+  /** How many puzzles each belt has on each board, where the board has that many. */
   poolSize: number;
 }
 
@@ -111,11 +111,15 @@ export function dropGame(gone: PuzzleId): void {
 
 // --------------------------------------------------------- what is left to play
 
+/** How many puzzles a belt has on this board: what the player asked for, or all there are. */
+export const puzzlesOn = (size: Size, poolSize: number): number => Math.min(poolSize, MOST_PUZZLES[size]);
+
 /** How many of a belt's puzzles have been solved. */
 export function solvedIn(pool: Pool, poolSize: number): number {
   const history = loadHistory();
+  const last = puzzlesOn(pool.size, poolSize);
   let solved = 0;
-  for (let number = 1; number <= poolSize; number++) if (history[formatPuzzleId({ ...pool, number })]) solved++;
+  for (let number = 1; number <= last; number++) if (history[formatPuzzleId({ ...pool, number })]) solved++;
   return solved;
 }
 
@@ -128,7 +132,7 @@ export function numbersToPlay(pool: Pool, poolSize: number, onScreen?: PuzzleId)
   const history = loadHistory();
   const taken = unfinishedGames().map(({ id }) => id).concat(onScreen ?? []);
   const begun = new Set(taken.filter((id) => samePool(id, pool)).map(({ number }) => number));
-  const all = Array.from({ length: poolSize }, (_, i) => i + 1);
+  const all = Array.from({ length: puzzlesOn(pool.size, poolSize) }, (_, i) => i + 1);
   const unsolved = all.filter((number) => !history[formatPuzzleId({ ...pool, number })]);
   const fresh = unsolved.filter((number) => !begun.has(number));
   return [fresh, unsolved, all].find((numbers) => numbers.length > 0)!;

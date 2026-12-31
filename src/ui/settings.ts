@@ -1,3 +1,4 @@
+import { MOST_PUZZLES, SIZE_LABELS } from '../core/types.ts';
 import { POOL_SIZES } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
@@ -17,7 +18,7 @@ export function openSettings(app: AppContext): void {
       el('h2', {}, 'Settings'),
       settingRow(
         'Puzzles per belt',
-        'More adds new puzzles and keeps the ones you have.',
+        `More adds new puzzles and keeps the ones you have. ${SIZE_LABELS[4]} ends at ${MOST_PUZZLES[4]}, so that no puzzle comes twice.`,
         choice(counts, () => settings.poolSize, (count) => app.setPoolSize(count)),
       ),
       settingRow('Theme', null, choice(THEMES, () => settings.theme, (theme) => app.setTheme(theme))),
