@@ -38,9 +38,12 @@ const start = (words: string): string => words[0].toUpperCase() + words.slice(1)
 
 const grouped = (n: number): string => n.toLocaleString('en-GB');
 
+/** A sum that stays on one line. */
+const together = (sign: string, parts: readonly (string | number)[]): string => parts.join(`\u00a0${sign}\u00a0`);
+
 /** The digits of a cage as a sum: "1 + 4 + 5", or "5 − 2" with the larger one first. */
 const written = (sign: string, digits: readonly number[]): string =>
-  [...digits].sort((a, b) => (sign === '−' || sign === '÷' ? b - a : a - b)).join(` ${sign} `);
+  together(sign, [...digits].sort((a, b) => (sign === '−' || sign === '÷' ? b - a : a - b)));
 
 export function hintText({ size, cages }: Puzzle, values: readonly number[], hint: Hint<Reason>): HintText {
   const { lines, row, col } = linesOf(size);
@@ -148,7 +151,7 @@ export function hintText({ size, cages }: Puzzle, values: readonly number[], hin
     const shown = parts.map(({ cage, amount, outside }) => {
       const here = outside.reduce((rest, digit) => (times ? rest / digit : rest - digit), amount);
       has = times ? has * here : has + here;
-      if (outside.length > 0) return `(${[amount, ...outside].join(` ${back} `)})`;
+      if (outside.length > 0) return `(${together(back, [grouped(amount), ...outside])})`;
       if (cage === undefined || cages[cage].sign === sign) return grouped(amount);
       // The number on the cage is not what it brings, so its digits have to be seen.
       const { ways } = leaves(emptyCage(size, cages[cage]).ways, cages[cage].cells.map((cell) => marks[cell]));

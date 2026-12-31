@@ -42,7 +42,9 @@ function fillings(size: number, cage: Cage, can: (cell: number, digit: number) =
 /** Holds a hint against the solution. Gives back the kinds of sentence that were in it. */
 function check(puzzle: Puzzle, board: readonly number[], hint: Hint<Reason>): string[] {
   const { size, solution, cages } = puzzle;
-  const { title, answer, why, cells } = hintText(puzzle, board, hint);
+  const { title, answer, cells, ...text } = hintText(puzzle, board, hint);
+  // The sum of a cage has other spaces in it, so that it stays on one line.
+  const why = text.why.replaceAll('\u00a0', ' ');
   const here = `${size}×${size}, belt ${puzzle.level}, number ${puzzle.number}, board ${board.join('')}\n${title}\n${answer}\n${why}\n`;
   const right = (good: boolean, what: string): void => assert.ok(good, `${what}: ${here}`);
   const kinds: string[] = [title];
