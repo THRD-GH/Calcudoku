@@ -27,6 +27,8 @@ export interface Lines {
   col: number[];
   /** The other cells in the row and the column of each cell. */
   peers: number[][];
+  /** The cells above, below, left and right of each cell. */
+  beside: number[][];
 }
 
 const made = new Map<number, Lines>();
@@ -43,7 +45,8 @@ export function linesOf(size: number): Lines {
     ...along.map((c) => along.map((r) => r * size + c)),
   ];
   const peers = cells.map((cell) => cells.filter((o) => o !== cell && (row[o] === row[cell] || col[o] === col[cell])));
-  const out = { lines, row, col, peers };
+  const beside = cells.map((cell) => peers[cell].filter((o) => Math.abs(row[o] - row[cell]) + Math.abs(col[o] - col[cell]) === 1));
+  const out = { lines, row, col, peers, beside };
   made.set(size, out);
   return out;
 }

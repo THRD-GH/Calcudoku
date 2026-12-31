@@ -1,15 +1,27 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { makesTarget, setOf, waysToFill } from '../src/core/cages.ts';
+import { emptyCage, makesTarget, setOf } from '../src/core/cages.ts';
+import { puzzleFor } from '../src/core/generator.ts';
 import { digitsOf, linesOf } from '../src/core/lines.ts';
-import { makeBoard } from '../src/core/maker.ts';
+import { cutCages, fillDigits, giveSign } from '../src/core/maker.ts';
+import type { Shares } from '../src/core/maker.ts';
 import { BELT_OF, TOOLS } from '../src/core/ladder.ts';
+import { randomFrom } from '../src/core/rng.ts';
 import { Solver, rate } from '../src/core/solver.ts';
 import type { Tool } from '../src/core/solver.ts';
 import type { Cage } from '../src/core/types.ts';
 import { countSolutions } from './count.ts';
 
 const cage = (sign: Cage['sign'], target: number, ...cells: number[]): Cage => ({ cells, sign, target });
+const waysToFill = (size: number, c: Cage): readonly number[][] => emptyCage(size, c).ways;
+
+/** Any board, whether or not it makes a puzzle. */
+function anyBoard(size: number, shares: Shares, seed: number): { solution: number[]; cages: Cage[] } | null {
+  const rnd = randomFrom(seed);
+  const solution = fillDigits(size, rnd);
+  const cut = cutCages(size, shares, rnd);
+  return cut && { solution, cages: cut.map((cells) => giveSign(cells, solution, rnd)) };
+}
 
 test('a cage is filled in every way that makes its target, and in no other', () => {
   // Every way there is, by trying all digits in all cells.
@@ -70,7 +82,7 @@ test('no deduction strikes a digit of the solution, and a solved board has no se
   let solved = 0;
   for (const size of [4, 5, 6, 7]) {
     for (let seed = 0; seed < 700; seed++) {
-      const board = makeBoard(size, seed % 2 ? [55, 38, 7] : [35, 45, 20], seed);
+      const board = anyBoard(size, seed % 2 ? [55, 38, 7] : [35, 45, 20], seed);
       if (!board) continue;
       const solver = new Solver(size, board.cages);
       for (let step = solver.next(); step; step = solver.next()) {
@@ -95,7 +107,7 @@ test('the belt is that of the hardest deduction a board cannot do without', () =
   let compared = 0;
   for (const size of [4, 5, 6, 7]) {
     for (let seed = 1000; seed < 1120; seed++) {
-      const board = makeBoard(size, [55, 38, 7], seed);
+      const board = anyBoard(size, [55, 38, 7], seed);
       if (!board) continue;
       const rating = rate(size, board.cages);
       if (!rating.solved) continue;
@@ -109,7 +121,7 @@ test('the belt is that of the hardest deduction a board cannot do without', () =
 });
 
 test('a wrong digit on the board is noticed, not worked with', () => {
-  const board = makeBoard(5, [80, 20, 0], 3) ?? makeBoard(5, [80, 20, 0], 4)!;
+  const board = puzzleFor({ size: 5, level: 1, number: 1 });
   const wrong = board.solution[0] === 1 ? 2 : 1;
   const marks = board.solution.map((digit, cell) => (cell === 0 ? 1 << (wrong - 1) : 1 << (digit - 1)));
   const solver = new Solver(5, board.cages, marks);

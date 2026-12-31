@@ -1,18 +1,24 @@
-import type { Level, Size } from '../core/types.ts';
+import type { PuzzleId, Size } from '../core/types.ts';
 import type { Game } from '../game/state.ts';
+import type { Pool, Settings } from '../game/storage.ts';
+import type { Theme } from '../kit/theme.ts';
 
 /** What the pages can ask of the app around them. */
 export interface AppContext {
-  /** The board chosen on the main page. */
-  size: Size;
+  readonly settings: Settings;
+  /** The board that is chosen on the main page. */
   setSize(size: Size): void;
+  setTheme(theme: Theme): void;
+  /** How many puzzles each belt has. */
+  setPoolSize(count: number): void;
   goMenu(): void;
-  /** The next puzzle on a board and belt that has not been solved: from the first one, or after the one given. */
-  playNext(from: { size: Size; level: Level; number?: number }): void;
-  /** How many on this board and belt have been solved. */
-  solved(size: Size, level: Level): number;
+  openSettings(): void;
+  /** A new puzzle of this belt on this board, whichever number comes up. */
+  playNew(pool: Pool): void;
+  /** One puzzle. If it was begun before, it goes on from there. */
+  play(id: PuzzleId): void;
   /** Write down how a puzzle stands. */
   keep(game: Game): void;
-  /** The moon on the bar. */
-  themeButton(): HTMLElement;
+  /** It is solved. */
+  finish(game: Game): void;
 }

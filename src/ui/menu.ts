@@ -1,13 +1,18 @@
-import { POOL_SIZE } from '../core/puzzles.ts';
 import { LEVELS, SIZES, SIZE_LABELS } from '../core/types.ts';
 import type { Level } from '../core/types.ts';
+import { solvedIn } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
+import { settingsIcon } from '../kit/icons.ts';
+import { themeToggle } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS, belt } from './belt.ts';
 import { boardIcon } from './board-icon.ts';
+import { resumeButton } from './unfinished.ts';
 
 /** The main page: which board, and which belt. */
 export function buildMenu(app: AppContext): HTMLElement {
+  const settings = el('button', { class: 'icon-button', type: 'button', 'aria-label': 'Settings', title: 'Settings' }, settingsIcon());
+  settings.addEventListener('click', () => app.openSettings());
   return el(
     'div',
     { class: 'menu' },
@@ -15,7 +20,7 @@ export function buildMenu(app: AppContext): HTMLElement {
       'header',
       { class: 'titlebar' },
       el('span', { class: 'id', text: 'Calcudoku' }),
-      el('div', { class: 'titlebar-actions' }, app.themeButton()),
+      el('div', { class: 'titlebar-actions' }, themeToggle(() => app.settings, (theme) => app.setTheme(theme)), settings),
     ),
     el(
       'div',
@@ -26,13 +31,14 @@ export function buildMenu(app: AppContext): HTMLElement {
     ),
     sizePicker(app),
     el('section', { class: 'levels' }, el('h2', { text: 'Choose a belt' }), ...LEVELS.map((level) => levelRow(app, level))),
+    resumeButton(app),
   );
 }
 
 function sizePicker(app: AppContext): HTMLElement {
   const row = el('div', { class: 'size-row', role: 'radiogroup', 'aria-label': 'Board size' });
   for (const size of SIZES) {
-    const chosen = size === app.size;
+    const chosen = size === app.settings.size;
     const button = el(
       'button',
       { class: `size-choice${chosen ? ' on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(chosen) },
@@ -48,8 +54,9 @@ function sizePicker(app: AppContext): HTMLElement {
 
 function levelRow(app: AppContext, level: Level): HTMLElement {
   const { name, rank, descriptor, asks } = BELTS[level];
-  const done = app.solved(app.size, level);
-  const left = POOL_SIZE - done;
+  const { size, poolSize } = app.settings;
+  const done = solvedIn({ size, level }, poolSize);
+  const left = poolSize - done;
   const line = el('span', { class: 'belt-line' });
   line.append(belt(level, 40), el('span', { class: 'name', text: name }));
   const play = el(
@@ -69,6 +76,6 @@ function levelRow(app: AppContext, level: Level): HTMLElement {
       el('span', { class: 'level-done', text: done > 0 ? `${done} done` : '' }),
     ),
   );
-  play.addEventListener('click', () => app.playNext({ size: app.size, level }));
+  play.addEventListener('click', () => app.playNew({ size, level }));
   return el('div', { class: 'level-row' }, play);
 }

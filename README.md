@@ -5,9 +5,9 @@ holds each digit once, and the digits of each cage make its number with its sign
 12× in two cells of a 6×6 board is 2 and 6, or 3 and 4.
 
 It is being built. What there is so far: the puzzles, a main page to choose them
-from, and the page to play them on. Hints are worked out, but the page does not
-show them yet. Still missing are help, stats, settings and playing offline.
-`npm install`, then `npm run dev`.
+from, the page to play them on, and the way back to a game that was left unfinished.
+Hints are worked out, but the page does not show them yet. Still missing are help,
+stats, most of the settings and playing offline. `npm install`, then `npm run dev`.
 
 ## The boards
 
@@ -40,22 +40,25 @@ from size to size: `STEPS` in [src/core/generator.ts](src/core/generator.ts).
 
 ## How a puzzle is made
 
-A number stands for the same puzzle on every device. The generator turns a seed
-into digits, cages and signs, and [src/core/solver.ts](src/core/solver.ts) works
-through the board the way a person does, always with the easiest deduction there
-is. If that solves the board, it has exactly one solution, and the hardest
-deduction gives the belt. Most seeds are no good, and for the rare belts it takes
-thousands of them. So the search is done once, by `npm run fill`, and the game only
-keeps which try it was, in `src/core/tries.ts`. Making a puzzle from that takes a
-few milliseconds.
+There is no list of puzzles. The number makes the puzzle, on the player's own device,
+and the same number makes the same puzzle everywhere. So a belt has as many as the
+player wants: 500 on each board to begin with, and up to 5,000 in Settings.
+
+From the number come random digits, cages and signs, one board after the other, and
+[src/core/solver.ts](src/core/solver.ts) works through each of them the way a person
+does, always with the easiest deduction there is. If that solves the board, it has
+exactly one solution, and the hardest deduction gives the belt. The first board that
+fits its belt is the puzzle. For a white belt that takes a few tries and a few
+milliseconds, for a brown or black one hundreds of tries, sometimes thousands, and a good
+part of a second. It is done in a worker, and the next puzzle is made while the one before
+it is played.
 
 | Command | What it does |
 |---|---|
 | `npm test` | The tests. They count solutions with a second solver that shares no code with the first. |
-| `npm run verify` | The same check for every puzzle there is, and what each belt is like. |
-| `npm run fill 500` | Finds the puzzles again, 500 for each belt on each board. It takes about ten minutes. |
+| `npm run verify` | Makes the first 100 puzzles of each belt on each board and checks them: one solution, the right belt, and none of them twice, not even turned or mirrored. On 4×4 there are not that many different boards, so a few do come twice, and it says how many. `npm run verify 500` takes a few minutes. |
 
-Once the game is out, `src/core/maker.ts`, `generator.ts`, `ladder.ts` and `solver.ts`
-may no longer change what comes out of them: people will have saved those puzzles.
+Once the game is out, nothing in `src/core` may change which puzzle a number makes:
+people will have solved them and passed their numbers on. One of the tests watches that.
 
 MIT licensed.

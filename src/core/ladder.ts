@@ -3,8 +3,9 @@
  * belt it belongs to. The solver rates a board by it, and a hint explains one step of it, so
  * the two always agree about what is easy.
  */
-import { setOf, waysToFill } from './cages.ts';
-import { bit, digitsOf, isOne, linesOf } from './lines.ts';
+import { emptyCage, leaves } from './cages.ts';
+import type { Left } from './cages.ts';
+import { bit, digitsOf, isOne, linesOf, lowest } from './lines.ts';
 import type { Cage, Level } from './types.ts';
 
 export const TOOLS = [
@@ -59,6 +60,9 @@ const MOST_SETS = 8;
  */
 const MOST_OPEN = 2;
 
+/** Digits that go from cells, as bits. */
+export type Struck = [cell: number, digits: number][];
+
 /** One deduction at one place on the board. */
 export interface Rule {
   tool: CageTool;
@@ -66,45 +70,45 @@ export interface Rule {
   cage?: number;
   /** The lines it is read in: the rows first, then the columns. */
   lines: number[];
+  /** Every cell it looks at. */
   cells: number[];
   /**
-   * What each of its cells can still be, given what all of them could be, as bits. The same
-   * again where the deduction says nothing, and null where no digits fit at all. It is right
-   * for any marks, not only for those that a board has on the way to its solution.
+   * What it strikes on a board with these marks: a digit, or several as bits, for each cell.
+   * Null where no digits fit at all. It is right for any marks, not only for those that a
+   * board has on the way to its solution.
    */
-  keep(marks: number[]): number[] | null;
+  strikes(marks: readonly number[]): Struck | null;
 }
 
-/** What is left of a cage: the ways to fill it that the marks allow. */
-interface Left {
-  marks: number[];
-  ways: number[][];
-  /** What they leave each cell. */
-  keep: number[];
-  /** How many different sets of digits they use. */
-  sets: number;
+/** A line, or two side by side, with the cages in it. Of each the cells inside, and those that stick out. */
+interface Span {
+  lines: number[];
+  parts: { k: number; inside: number[]; outside: number[] }[];
 }
 
 /** The deductions of a kind on this board. They are made when they are first asked for. */
 export function rulesOf(size: number, cages: readonly Cage[]): (tool: CageTool) => Rule[] {
   const { lines, row, col } = linesOf(size);
-  const cageOf: number[] = [];
+  const cageOf: number[] = new Array<number>(size * size).fill(-1);
   cages.forEach(({ cells }, k) => cells.forEach((cell) => (cageOf[cell] = k)));
 
-  const looks = cages.map((cage) => {
-    const every = waysToFill(size, cage);
-    let last: Left | undefined;
-    return (marks: number[]): Left => {
-      if (last?.marks.every((mark, j) => mark === marks[j])) return last;
-      // Most of the time a few digits have gone since the last look, and none has come back.
-      const from = last?.marks.every((mark, j) => (marks[j] & ~mark) === 0) ? last.ways : every;
-      const ways = from.filter((way) => way.every((digit, j) => marks[j] & bit(digit)));
-      const keep = marks.map(() => 0);
-      for (const way of ways) for (let j = 0; j < way.length; j++) keep[j] |= bit(way[j]);
-      last = { marks: [...marks], ways, keep, sets: new Set(ways.map(setOf)).size };
-      return last;
-    };
-  });
+  const last: Left[] = cages.map((cage) => emptyCage(size, cage));
+  /** What is left of a cage. Most of the time a few digits have gone since the last look, and none has come back. */
+  const look = (k: number, marks: readonly number[]): Left => {
+    const { cells } = cages[k];
+    const before = last[k];
+    let same = true;
+    let fewer = true;
+    for (let j = 0; j < cells.length; j++) {
+      const mark = marks[cells[j]];
+      if (mark === before.marks[j]) continue;
+      same = false;
+      if (mark & ~before.marks[j]) fewer = false;
+    }
+    if (same) return before;
+    const { ways } = fewer ? before : emptyCage(size, cages[k]);
+    return (last[k] = leaves(ways, cells.map((cell) => marks[cell])));
+  };
 
   /** A cage with no more than so many sets of digits left. */
   const inCages = (tool: CageTool, most: number): Rule[] =>
@@ -113,37 +117,59 @@ export function rulesOf(size: number, cages: readonly Cage[]): (tool: CageTool) 
       cage: k,
       lines: [],
       cells,
-      keep(marks) {
-        const { keep, sets } = looks[k](marks);
+      strikes(marks) {
+        const { keep, sets } = look(k, marks);
         if (sets === 0) return null;
-        return sets > most ? marks : keep;
+        const struck: Struck = [];
+        if (sets > most) return struck;
+        for (let j = 0; j < cells.length; j++) {
+          const gone = marks[cells[j]] & ~keep[j];
+          if (gone) struck.push([cells[j], gone]);
+        }
+        return struck;
       },
     }));
 
   /** A digit that a cage has in one line whichever way it is filled is gone for the rest of that line. */
   const inLines = (): Rule[] =>
-    cages.flatMap(({ cells: own }, k) =>
-      [...new Set([...own.map((cell) => row[cell]), ...own.map((cell) => size + col[cell])])].flatMap((l): Rule[] => {
-        const line = lines[l];
-        const here = own.flatMap((cell, j) => (line.includes(cell) ? [j] : []));
-        const rest = line.filter((cell) => !own.includes(cell));
-        if (here.length < 2 || rest.length === 0) return [];
+    cages.flatMap(({ cells }, k) =>
+      [...new Set([...cells.map((cell) => row[cell]), ...cells.map((cell) => size + col[cell])])].flatMap((l): Rule[] => {
+        const own = cells.flatMap((cell, j) => (lines[l].includes(cell) ? [j] : []));
+        const rest = lines[l].filter((cell) => !cells.includes(cell));
+        if (own.length < 2 || rest.length === 0) return [];
         return [
           {
             tool: 'cage in line',
             cage: k,
             lines: [l],
-            cells: [...own, ...rest],
-            keep(marks) {
-              const { ways } = looks[k](marks.slice(0, own.length));
+            cells: [...cells, ...rest],
+            strikes(marks) {
+              const { ways } = look(k, marks);
               if (ways.length === 0) return null;
-              const always = ways.reduce((both, way) => both & here.reduce((all, j) => all | bit(way[j]), 0), -1);
-              return marks.map((mark, j) => (j < own.length ? mark : mark & ~always));
+              const struck: Struck = [];
+              let always = -1;
+              for (const way of ways) {
+                let here = 0;
+                for (const j of own) here |= bit(way[j]);
+                always &= here;
+                if (always === 0) return struck;
+              }
+              for (const cell of rest) if (marks[cell] & always) struck.push([cell, marks[cell] & always]);
+              return struck;
             },
           },
         ];
       }),
     );
+
+  const span = (...group: number[]): Span => {
+    const within = (cell: number): boolean => group.some((l) => (l < size ? row[cell] === l : col[cell] === l - size));
+    const touching = new Set(group.flatMap((l) => lines[l].map((cell) => cageOf[cell])));
+    return {
+      lines: group,
+      parts: [...touching].map((k) => ({ k, inside: cages[k].cells.filter(within), outside: cages[k].cells.filter((cell) => !within(cell)) })),
+    };
+  };
 
   /**
    * A line holds each digit once, so what it adds up to is known, and what it
@@ -151,60 +177,70 @@ export function rulesOf(size: number, cages: readonly Cage[]): (tool: CageTool) 
    * left has to come from the few cells that are still open. The same goes for
    * two lines side by side, with cages that lie across both.
    */
-  const total = (tool: CageTool, group: number[], times: boolean): Rule => {
-    const join = (a: number, b: number): number => (times ? a * b : a + b);
+  const total = (tool: CageTool, { lines: group, parts }: Span): Rule => {
+    const times = tool === 'line product' || tool === 'two-line product';
     const none = times ? 1 : 0;
-    const inside = new Set(group.flatMap((l) => lines[l]));
-    const touching = [...new Set([...inside].map((cell) => cageOf[cell]))];
-    const cells = [...new Set([...inside, ...touching.flatMap((k) => cages[k].cells)])];
-    const at: number[] = [];
-    cells.forEach((cell, i) => (at[cell] = i));
+    const join = (a: number, b: number): number => (times ? a * b : a + b);
     let whole = none;
-    for (const _ of group) for (let digit = 1; digit <= size; digit++) whole = join(whole, digit);
+    for (let digit = 1; digit <= size; digit++) for (const _ of group) whole = join(whole, digit);
+
+    /** What the digits of a cage come to, if it is the same whichever way it is filled. */
+    const always = (k: number, marks: readonly number[]): number | null => {
+      if (cages[k].sign === (times ? '×' : '+')) return cages[k].target;
+      let same: number | null = null;
+      for (const way of look(k, marks).ways) {
+        let all = none;
+        for (const digit of way) all = join(all, digit);
+        if (same !== null && same !== all) return null;
+        same = all;
+      }
+      return same;
+    };
 
     return {
       tool,
       lines: group,
-      cells,
-      keep(marks) {
-        const settled = (cell: number): boolean => isOne(marks[at[cell]]);
-        const value = (cell: number): number => digitsOf(marks[at[cell]])[0];
-        const left = (k: number): Left => looks[k](cages[k].cells.map((cell) => marks[at[cell]]));
+      cells: parts.flatMap(({ k }) => cages[k].cells),
+      strikes(marks) {
         // The inner cells and `here` come to the same as the outer cells and `there`.
         const inner: number[] = [];
         const outer: number[] = [];
         let here = none;
         let there = whole;
-        for (const k of touching) {
-          const { cells: own, sign, target } = cages[k];
-          const within = own.filter((cell) => inside.has(cell));
-          const out = own.filter((cell) => !inside.has(cell));
-          const open = within.filter((cell) => !settled(cell));
-          const openOut = out.filter((cell) => !settled(cell));
-          if (open.length > 0 && out.length === 0) {
-            const totals = new Set(left(k).ways.map((way) => way.reduce(join, none)));
-            if (totals.size === 0) return null;
-            if (totals.size === 1) {
-              for (const it of totals) here = join(here, it);
+        const struck: Struck = [];
+        for (const { k, inside, outside } of parts) {
+          let open = 0;
+          let openOut = 0;
+          for (const cell of inside) if (!isOne(marks[cell])) open++;
+          for (const cell of outside) if (!isOne(marks[cell])) openOut++;
+          if (open > 0 && outside.length === 0) {
+            const fixed = always(k, marks);
+            if (fixed !== null) {
+              here = join(here, fixed);
               continue;
             }
           }
-          if (sign === (times ? '×' : '+') && openOut.length < open.length) {
-            here = join(here, target);
-            for (const cell of out) if (settled(cell)) there = join(there, value(cell));
-            outer.push(...openOut);
-            continue;
+          if (openOut < open && cages[k].sign === (times ? '×' : '+')) {
+            here = join(here, cages[k].target);
+            for (const cell of outside) {
+              if (isOne(marks[cell])) there = join(there, lowest(marks[cell]));
+              else outer.push(cell);
+            }
+          } else {
+            for (const cell of inside) {
+              if (isOne(marks[cell])) here = join(here, lowest(marks[cell]));
+              else inner.push(cell);
+            }
           }
-          for (const cell of within) if (settled(cell)) here = join(here, value(cell));
-          inner.push(...open);
+          if (inner.length + outer.length > MOST_OPEN) return struck;
         }
         const few = [...inner, ...outer];
-        if (few.length === 0 || few.length > MOST_OPEN) return marks;
+        if (few.length === 0) return struck;
 
         // Two of these cells may share a cage, which then has its say as well.
         const shared = [...new Set(few.map((cell) => cageOf[cell]))].flatMap((k) => {
           const places = cages[k].cells.map((cell) => few.indexOf(cell));
-          return places.filter((j) => j >= 0).length < 2 ? [] : [{ places, ways: left(k).ways }];
+          return places.filter((j) => j >= 0).length < 2 ? [] : [{ places, ways: look(k, marks).ways }];
         });
         const keep = few.map(() => 0);
         const now: number[] = [];
@@ -216,7 +252,7 @@ export function rulesOf(size: number, cages: readonly Cage[]): (tool: CageTool) 
             now.forEach((digit, i) => (keep[i] |= bit(digit)));
             return;
           }
-          for (const digit of digitsOf(marks[at[few[j]]])) {
+          for (const digit of digitsOf(marks[few[j]])) {
             if (now.some((other, i) => other === digit && (row[few[i]] === row[few[j]] || col[few[i]] === col[few[j]]))) continue;
             now.push(digit);
             if (j < inner.length) go(join(a, digit), b);
@@ -226,25 +262,30 @@ export function rulesOf(size: number, cages: readonly Cage[]): (tool: CageTool) 
         };
         go(here, there);
         if (keep.includes(0)) return null;
-        const after = [...marks];
-        few.forEach((cell, j) => (after[at[cell]] = keep[j]));
-        return after;
+        few.forEach((cell, j) => {
+          if (marks[cell] & ~keep[j]) struck.push([cell, marks[cell] & ~keep[j]]);
+        });
+        return struck;
       },
     };
   };
-  const single = lines.map((_, l) => [l]);
-  const double = lines.flatMap((_, l) => ((l + 1) % size === 0 ? [] : [[l, l + 1]]));
 
-  const make: Record<CageTool, () => Rule[]> = {
-    'one set': () => inCages('one set', 1),
-    'few sets': () => inCages('few sets', 3),
-    'several sets': () => inCages('several sets', MOST_SETS),
-    'line sum': () => single.map((group) => total('line sum', group, false)),
-    'line product': () => single.map((group) => total('line product', group, true)),
+  let single: Span[] | undefined;
+  let double: Span[] | undefined;
+  const singles = (tool: CageTool): Rule[] => (single ??= lines.map((_, l) => span(l))).map((it) => total(tool, it));
+  const doubles = (tool: CageTool): Rule[] =>
+    (double ??= lines.flatMap((_, l) => ((l + 1) % size === 0 ? [] : [span(l, l + 1)]))).map((it) => total(tool, it));
+
+  const make: Record<CageTool, (tool: CageTool) => Rule[]> = {
+    'one set': (tool) => inCages(tool, 1),
+    'few sets': (tool) => inCages(tool, 3),
+    'several sets': (tool) => inCages(tool, MOST_SETS),
+    'line sum': singles,
+    'line product': singles,
     'cage in line': inLines,
-    'two-line sum': () => double.map((group) => total('two-line sum', group, false)),
-    'two-line product': () => double.map((group) => total('two-line product', group, true)),
+    'two-line sum': doubles,
+    'two-line product': doubles,
   };
   const made: Partial<Record<CageTool, Rule[]>> = {};
-  return (tool) => (made[tool] ??= make[tool]());
+  return (tool) => (made[tool] ??= make[tool](tool));
 }

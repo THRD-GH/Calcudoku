@@ -1,49 +1,33 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { fits, searchFor } from '../src/core/generator.ts';
-import { POOL_SIZE, puzzleFor } from '../src/core/puzzles.ts';
-import { TRIES } from '../src/core/tries.ts';
+import { fits, puzzleFor } from '../src/core/generator.ts';
 import { LEVELS, SIZES, displayPuzzleId, formatPuzzleId, parsePuzzleId } from '../src/core/types.ts';
-import type { PuzzleId } from '../src/core/types.ts';
+import type { Puzzle, PuzzleId } from '../src/core/types.ts';
 import { countSolutions } from './count.ts';
 
-const every = (step: number): PuzzleId[] =>
-  SIZES.flatMap((size) =>
-    LEVELS.flatMap((level) =>
-      Array.from({ length: Math.ceil(POOL_SIZE / step) }, (_, i): PuzzleId => ({ size, level, number: 1 + i * step })),
-    ),
-  );
+const ofEach = (...numbers: number[]): PuzzleId[] =>
+  SIZES.flatMap((size) => LEVELS.flatMap((level) => numbers.map((number): PuzzleId => ({ size, level, number }))));
 
-test('every belt has as many puzzles as the numbers say', () => {
-  for (const size of SIZES) {
-    for (const level of LEVELS) assert.equal(TRIES[size][level].split(',').length, POOL_SIZE, `${size}-${level}`);
-  }
-});
+/** The first and the last puzzle of each belt. tools/verify.ts goes through as many as it is told to. */
+const puzzles = ofEach(1, 5000).map((id): [string, Puzzle] => [formatPuzzleId(id), puzzleFor(id)]);
 
 test('a puzzle has one solution and is what its belt promises', () => {
-  // A few of each. All of them are gone through by tools/verify.ts.
-  for (const id of every(Math.ceil(POOL_SIZE / 6))) {
-    const puzzle = puzzleFor(id);
-    assert.equal(countSolutions(id.size, puzzle.cages), 1, formatPuzzleId(id));
-    assert.ok(fits(id, puzzle), formatPuzzleId(id));
+  for (const [name, { size, level, cages }] of puzzles) {
+    assert.equal(countSolutions(size, cages), 1, name);
+    assert.ok(fits(size, level, cages), name);
   }
 });
 
-test('a name always gives the same puzzle, and the table says where it is found', () => {
-  for (const size of SIZES) {
-    const id: PuzzleId = { size, level: 1, number: 7 };
-    assert.deepEqual(puzzleFor(id), puzzleFor(id));
-    assert.equal(parseInt(TRIES[size][1].split(',')[6], 36), searchFor(id));
-  }
-});
-
-test('there is no puzzle beyond the last number', () => {
-  assert.throws(() => puzzleFor({ size: 4, level: 1, number: POOL_SIZE + 1 }), /no puzzle/);
-  assert.throws(() => puzzleFor({ size: 4, level: 1, number: 0 }), /no puzzle/);
+test('a number is the same puzzle on every device, and stays that puzzle', () => {
+  // People will have saved these puzzles. If this fails, the generator no longer makes the
+  // same ones, and before the game is out that is all right: put the new value here then.
+  const all = createHash('sha256').update(JSON.stringify(puzzles)).digest('hex').slice(0, 16);
+  assert.equal(all, 'a4dfea87f728965f');
 });
 
 test('a puzzle has one name for storage and one for the player', () => {
-  for (const id of every(Math.ceil(POOL_SIZE / 2))) assert.deepEqual(parsePuzzleId(formatPuzzleId(id)), id);
+  for (const id of ofEach(1, 61, 5000)) assert.deepEqual(parsePuzzleId(formatPuzzleId(id)), id);
   assert.equal(displayPuzzleId({ size: 6, level: 4, number: 104 }), 'KCD4-104');
   for (const raw of ['', '4-1', '3-1-1', '8-1-1', '4-7-1', '4-0-1', '4-1-x', 'kc-4-1-1']) assert.equal(parsePuzzleId(raw), null, raw);
 });

@@ -1,4 +1,4 @@
-import { waysToFill } from './cages.ts';
+import { emptyCage, leaves } from './cages.ts';
 import { allDigits, bit, linesOf } from './lines.ts';
 import type { Puzzle } from './types.ts';
 
@@ -17,9 +17,8 @@ export function possible({ size, cages }: Puzzle, values: readonly number[]): nu
   );
   const out = open.slice();
   for (const cage of cages) {
-    const ways = waysToFill(size, cage).filter((way) => way.every((digit, k) => open[cage.cells[k]] & bit(digit)));
-    if (ways.length === 0) continue;
-    cage.cells.forEach((cell, k) => (out[cell] = ways.reduce((all, way) => all | bit(way[k]), 0)));
+    const { keep, sets } = leaves(emptyCage(size, cage).ways, cage.cells.map((cell) => open[cell]));
+    if (sets > 0) cage.cells.forEach((cell, k) => (out[cell] = keep[k]));
   }
   return out;
 }

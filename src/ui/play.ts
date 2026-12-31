@@ -13,6 +13,7 @@ import { backIcon, checkIcon, eraseIcon, hintIcon, marksIcon, pauseIcon, playIco
 import { digitKey } from '../kit/keys.ts';
 import { confirmDialog, openOverlay, overlaysOpen, toast } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
+import { themeToggle } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
 import { Board } from './board.ts';
 import { tapsToTakeBack } from './double-tap.ts';
@@ -43,7 +44,6 @@ export class Play {
     this.app = app;
     this.game = new Game(id, puzzle, saved);
     this.board = new Board(puzzle);
-    this.finished = this.game.solved;
     bindTap(
       this.board.node,
       { onTap: (cell) => this.select(cell), tapOnDown: true, forgiveDrift: true, quick: true },
@@ -62,7 +62,7 @@ export class Play {
     );
     this.select(this.game.emptyCells()[0] ?? 0);
     this.tick();
-    if (!this.finished) this.game.start();
+    this.game.start();
     this.ticker = setInterval(() => this.tick(), 500);
   }
 
@@ -81,7 +81,7 @@ export class Play {
         el('span', { text: `${'★'.repeat(id.level)}${'☆'.repeat(6 - id.level)} · ${puzzle.size}×${puzzle.size}` }),
       ),
       this.clock,
-      this.app.themeButton(),
+      themeToggle(() => this.app.settings, (theme) => this.app.setTheme(theme)),
     );
   }
 
@@ -213,10 +213,10 @@ export class Play {
   }
 
   private changed(): void {
-    this.app.keep(this.game);
     this.paint();
-    if (this.game.solved) this.win();
-    else if (this.game.emptyCells().length === 0) toast('The board is full, but something is not right yet.');
+    if (this.game.solved) return this.win();
+    this.app.keep(this.game);
+    if (this.game.emptyCells().length === 0) toast('The board is full, but something is not right yet.');
   }
 
   private check(): void {
@@ -241,7 +241,7 @@ export class Play {
 
   private next(): void {
     // What is on the board is kept, so leaving it asks nothing.
-    this.app.playNext(this.game.id);
+    this.app.playNew(this.game.id);
   }
 
   private restart(): void {
@@ -259,7 +259,7 @@ export class Play {
   private win(): void {
     this.finished = true;
     this.game.pause();
-    this.app.keep(this.game);
+    this.app.finish(this.game);
     this.paint();
     this.tick();
     openOverlay(

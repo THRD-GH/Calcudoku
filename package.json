@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "node tools/kit/kit.ts check && tsc --noEmit && vite build && node tools/build-sw.ts",
-    "fill": "node tools/fill-tries.ts",
     "verify": "node tools/verify.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

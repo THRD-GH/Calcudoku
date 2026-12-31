@@ -1,5 +1,5 @@
 import { BELT_OF, TOOLS, rulesOf } from './ladder.ts';
-import type { CageTool, Rule, Tool } from './ladder.ts';
+import type { CageTool, Rule, Struck, Tool } from './ladder.ts';
 import { allDigits, bit, digitsOf, isOne, linesOf, popcount } from './lines.ts';
 import type { Lines } from './lines.ts';
 import type { Cage, Level } from './types.ts';
@@ -7,7 +7,13 @@ import type { Cage, Level } from './types.ts';
 /** One deduction, and what it strikes. */
 export interface Step {
   tool: Tool;
-  struck: [cell: number, digits: number][];
+  struck: Struck;
+}
+
+/** A rule that has nothing to say is not asked again before one of its cells has changed. */
+interface Asked {
+  rule: Rule;
+  idle: boolean;
 }
 
 /**
@@ -28,8 +34,9 @@ export class Solver {
   private readonly size: number;
   private readonly geometry: Lines;
   private readonly rules: (tool: CageTool) => Rule[];
-  /** The marks with which a rule last had nothing to say. */
-  private readonly asked = new Map<Rule, number[]>();
+  private readonly asked: Partial<Record<CageTool, Asked[]>> = {};
+  /** For each cell the rules that look at it. */
+  private readonly looking: Asked[][];
 
   constructor(size: number, cages: readonly Cage[], marks?: readonly number[]) {
     this.size = size;
@@ -37,6 +44,7 @@ export class Solver {
     this.rules = rulesOf(size, cages);
     const all = allDigits(size);
     this.marks = new Array<number>(size * size).fill(all);
+    this.looking = this.marks.map(() => []);
     marks?.forEach((mask, cell) => this.strike(cell, all & ~mask));
   }
 
@@ -62,34 +70,34 @@ export class Solver {
     const after = before & ~digits;
     if (after === before) return;
     this.marks[cell] = after;
+    for (const it of this.looking[cell]) it.idle = false;
     if (after === 0) this.broken = true;
     else if (isOne(after)) for (const peer of this.geometry.peers[cell]) this.strike(peer, after);
   }
 
   /** What the first deduction of this kind strikes, or nothing. */
-  private look(tool: Tool): Step['struck'] {
+  private look(tool: Tool): Struck {
     if (tool === 'only place') return this.onlyPlace();
     if (tool === 'pair') return this.group(2);
     if (tool === 'triple') return this.group(3);
     if (tool === 'two lines') return this.twoLines();
-    for (const rule of this.rules(tool)) {
-      const marks = rule.cells.map((cell) => this.marks[cell]);
-      if (this.asked.get(rule)?.every((mark, j) => mark === marks[j])) continue;
-      const kept = rule.keep(marks);
-      if (!kept) this.broken = true;
-      const struck = this.without(rule.cells, (j) => (kept ? marks[j] & ~kept[j] : 0));
-      if (struck.length > 0) return struck;
-      this.asked.set(rule, marks);
+    for (const it of (this.asked[tool] ??= this.rules(tool).map((rule) => this.follow(rule)))) {
+      if (it.idle) continue;
+      const struck = it.rule.strikes(this.marks);
+      if (!struck) this.broken = true;
+      else if (struck.length > 0) return struck;
+      it.idle = true;
     }
     return [];
   }
 
-  /** The cells that lose something, and what. */
-  private without(cells: number[], gone: (j: number) => number): Step['struck'] {
-    return cells.flatMap((cell, j) => (gone(j) ? [[cell, gone(j)]] : []));
+  private follow(rule: Rule): Asked {
+    const it = { rule, idle: false };
+    for (const cell of rule.cells) this.looking[cell].push(it);
+    return it;
   }
 
-  private onlyPlace(): Step['struck'] {
+  private onlyPlace(): Struck {
     for (const line of this.geometry.lines) {
       let once = 0;
       let twice = 0;
@@ -110,7 +118,7 @@ export class Solver {
    * digits are theirs. Seen from the other cells it is so many digits with
    * only as many places, and the smaller of the two is what a person looks for.
    */
-  private group(count: number): Step['struck'] {
+  private group(count: number): Struck {
     for (const line of this.geometry.lines) {
       const open = line.filter((cell) => !isOne(this.marks[cell]));
       if (open.length < count * 2) continue;
@@ -120,7 +128,7 @@ export class Solver {
         let union = 0;
         for (let j = 0; j < open.length; j++) if (pick & (1 << j)) union |= this.marks[open[j]];
         if (popcount(union) !== many) continue;
-        const struck = this.without(open, (j) => (pick & (1 << j) ? 0 : this.marks[open[j]] & union));
+        const struck = open.flatMap((cell, j): Struck => (!(pick & (1 << j)) && this.marks[cell] & union ? [[cell, this.marks[cell] & union]] : []));
         if (struck.length > 0) return struck;
       }
     }
@@ -128,7 +136,7 @@ export class Solver {
   }
 
   /** A digit that has the same two places in two rows is in those two columns, and the other way round. */
-  private twoLines(): Step['struck'] {
+  private twoLines(): Struck {
     const { size, marks } = this;
     const { lines } = this.geometry;
     for (const across of [0, size]) {
@@ -141,7 +149,7 @@ export class Solver {
           for (let b = a + 1; b < size; b++) {
             if (places[b] !== places[a]) continue;
             const others = digitsOf(places[a]).flatMap((j) => lines[size - across + j - 1].filter((_, i) => i !== a && i !== b));
-            const struck = this.without(others, (j) => marks[others[j]] & bit(digit));
+            const struck = others.flatMap((cell): Struck => (marks[cell] & bit(digit) ? [[cell, bit(digit)]] : []));
             if (struck.length > 0) return struck;
           }
         }

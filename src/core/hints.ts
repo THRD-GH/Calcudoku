@@ -1,8 +1,8 @@
 /** What the kit's hints have to know about this game: the shape of a board, and the ladder. */
-import type { HintGeometry, HintTool } from '../kit/hint.ts';
+import type { HintGeometry, HintRule, HintTool } from '../kit/hint.ts';
 import { TOOLS, rulesOf } from './ladder.ts';
-import type { LineTool, Rule } from './ladder.ts';
-import { linesOf } from './lines.ts';
+import type { CageTool, LineTool, Rule } from './ladder.ts';
+import { allDigits, linesOf } from './lines.ts';
 import type { Cage } from './types.ts';
 
 /** Rows and columns, and no boxes. */
@@ -20,8 +20,29 @@ const KIT: Record<LineTool, HintTool[]> = {
   'two lines': ['fish 2'],
 };
 
+/** A deduction of this game as the kit takes it, with what a hint has to name. */
+export type Reason = HintRule & Pick<Rule, 'tool' | 'cage' | 'lines'>;
+
+/** The kit asks with the marks of the rule's own cells, and wants to know what they leave. */
+const reason = (size: number, { tool, cage, lines, cells, strikes }: Rule): Reason => ({
+  tool,
+  cage,
+  lines,
+  cells,
+  keep(masks) {
+    const marks = new Array<number>(size * size).fill(allDigits(size));
+    cells.forEach((cell, j) => (marks[cell] = masks[j]));
+    const struck = strikes(marks);
+    if (!struck) return null;
+    for (const [cell, digits] of struck) marks[cell] &= ~digits;
+    return cells.map((cell) => marks[cell]);
+  },
+});
+
 /** The whole ladder, easiest first. */
-export function hintTools(size: number, cages: readonly Cage[]): (HintTool | Rule[])[] {
+export function hintTools(size: number, cages: readonly Cage[]): (HintTool | Reason[])[] {
   const rules = rulesOf(size, cages);
-  return TOOLS.flatMap((tool): (HintTool | Rule[])[] => (tool in KIT ? KIT[tool as LineTool] : [rules(tool as Exclude<typeof tool, LineTool>)]));
+  return TOOLS.flatMap((tool): (HintTool | Reason[])[] =>
+    tool in KIT ? KIT[tool as LineTool] : [rules(tool as CageTool).map((rule) => reason(size, rule))],
+  );
 }

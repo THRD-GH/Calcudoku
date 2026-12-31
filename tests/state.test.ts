@@ -1,9 +1,9 @@
 /** What a tap, a hold and the tools do to a board, and what Marks fills in. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { puzzleFor } from '../src/core/generator.ts';
 import { bit, digitsOf, linesOf } from '../src/core/lines.ts';
 import { possible } from '../src/core/possible.ts';
-import { puzzleFor } from '../src/core/puzzles.ts';
 import { LEVELS, SIZES } from '../src/core/types.ts';
 import { Game } from '../src/game/state.ts';
 import { tapsToTakeBack } from '../src/ui/double-tap.ts';
@@ -79,17 +79,12 @@ test('Marks fills in what is possible, and brings nothing back that was crossed 
 test('Marks never leaves out a digit of the solution', () => {
   for (const size of SIZES) {
     for (const level of LEVELS) {
-      for (const number of [1, 30, 60]) {
-        const puzzle = puzzleFor({ size, level, number });
-        // From the empty board to the full one, a few cells at a time.
-        for (let filled = 0; filled <= size * size; filled += 3) {
-          const values = puzzle.solution.map((digit, cell) => ((cell * 7) % (size * size) < filled ? digit : 0));
-          const open = possible(puzzle, values);
-          assert.ok(
-            puzzle.solution.every((digit, cell) => open[cell] & bit(digit)),
-            `${size}-${level}-${number} with ${filled}`,
-          );
-        }
+      const puzzle = puzzleFor({ size, level, number: 1 });
+      // From the empty board to the full one, each time in another order.
+      for (let filled = 0; filled <= size * size; filled++) {
+        const values = puzzle.solution.map((digit, cell) => ((cell * 11 + filled * 5) % (size * size) < filled ? digit : 0));
+        const open = possible(puzzle, values);
+        assert.ok(puzzle.solution.every((digit, cell) => open[cell] & bit(digit)), `${size}-${level}-1 with ${filled}`);
       }
     }
   }

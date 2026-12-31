@@ -9,9 +9,13 @@
     "web/hint.ts": "574622fff8838657f097af4feec6a67d2d3b5d30323677154a346cf82f73d25c",
     "web/icons.ts": "f9ef2d0632c2f30faf7b559a7308c5cd86cb88711a3d18e3af6ad6c1acb1b7e5",
     "web/keys.ts": "73b01b4abd0f42d5021dc2ff1b0e140d2e86729a90fe30be285c3d087a0a6e02",
+    "web/making.ts": "60963c9f3364ba3e68b7d68234e45070c4f43d4d212ffb8386b7c11f00a71f63",
     "web/panels.ts": "6d6d7019588a36dda207a9d380adca8ab8ec7ecf00e0c9f7b898c84da8237ded",
+    "web/settings.ts": "9260d45302bca5eaf582b4b4bd32f1fbdbe81a590fb2295624e9cfcf2f0437e6",
     "web/stored.ts": "40b53df7150e555864dce207a8e5bdffa702706d62a181e3892b3d4a03febf7a",
     "web/taps.ts": "c4978bd11191bb214c6ee6cbc2c8b0e5abef1c3c99bff750ac26a8efa3460b0d",
-    "web/theme.ts": "9ad79a57d8fa954c9ff0b9e7e3b2ce8adcdcbbbd2a354a0d9d9cc46d2de82012"
+    "web/theme.ts": "9ad79a57d8fa954c9ff0b9e7e3b2ce8adcdcbbbd2a354a0d9d9cc46d2de82012",
+    "web/unfinished.ts": "1400ec5739e2bc2bc05aed01a9320b644e985800c6fb8b530888e0abb361249f",
+    "web/updates.ts": "585ff1d97c1b06b17b573e11f46471763c648b3f3de9d8bb89cde03d4d191996"
   }
 }

@@ -1,17 +1,22 @@
 /**
- * Checks every puzzle the game can show, and says what each belt is like.
+ * Makes the first puzzles of every belt on every board, checks them, and says what each belt
+ * is like and how long its puzzles take to make.
  *
- *   node tools/verify.ts [every how many] [threads]
+ *   node tools/verify.ts [how many of each] [threads]
  *
  * One solution is counted by tests/count.ts, which shares no code with the
- * solver of the game. No puzzle may turn up twice, not even turned or mirrored.
+ * solver of the game.
+ *
+ * A puzzle that turns up twice, turned and mirrored ones included, is a fault on
+ * the larger boards: there are so many of them that it can only come from the
+ * random numbers. A belt on 4x4 has no more than some thousands of different
+ * puzzles, so there a few come twice, and they are only counted.
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { makesTarget } from '../src/core/cages.ts';
-import { STEPS } from '../src/core/generator.ts';
+import { STEPS, puzzleFor } from '../src/core/generator.ts';
 import { linesOf } from '../src/core/lines.ts';
-import { POOL_SIZE, puzzleFor } from '../src/core/puzzles.ts';
 import { rate } from '../src/core/solver.ts';
 import { LEVELS, SIGNS, SIZES, formatPuzzleId } from '../src/core/types.ts';
 import type { Puzzle, PuzzleId } from '../src/core/types.ts';
@@ -83,18 +88,11 @@ function check(id: PuzzleId): Report {
 }
 
 if (!isMainThread) {
-  parentPort!.on('message', (ids: PuzzleId[]) => parentPort!.postMessage(ids.map(check)));
+  parentPort!.on('message', (id: PuzzleId) => parentPort!.postMessage(check(id)));
 } else {
-  const every = Number(process.argv[2] ?? 1);
+  const each = Number(process.argv[2] ?? 100);
   const threads = Number(process.argv[3] ?? Math.max(1, availableParallelism() - 2));
-  const jobs: PuzzleId[][] = [];
-  for (const size of SIZES) {
-    for (const level of LEVELS) {
-      const ids: PuzzleId[] = [];
-      for (let number = 1; number <= POOL_SIZE; number += every) ids.push({ size, level, number });
-      for (let i = 0; i < ids.length; i += 25) jobs.push(ids.slice(i, i + 25));
-    }
-  }
+  const jobs = SIZES.flatMap((size) => LEVELS.flatMap((level) => Array.from({ length: each }, (_, i): PuzzleId => ({ size, level, number: i + 1 }))));
   const reports: Report[] = [];
   let next = 0;
   await Promise.all(
@@ -105,8 +103,8 @@ if (!isMainThread) {
           if (next < jobs.length) worker.postMessage(jobs[next++]);
           else void worker.terminate().then(() => resolve());
         };
-        worker.on('message', (some: Report[]) => {
-          reports.push(...some);
+        worker.on('message', (report: Report) => {
+          reports.push(report);
           give();
         });
         worker.on('error', reject);
@@ -119,19 +117,23 @@ if (!isMainThread) {
     const own = LEVELS.map((level) => reports.filter((r) => r.id.size === size && r.id.level === level));
     const cell = (list: Report[]): string => `${at(list.map((r) => r.steps), 0)}-${at(list.map((r) => r.steps), 0.5)}-${at(list.map((r) => r.steps), 1)}`;
     console.log(`${size}x${size}  deductions, fewest-usual-most: ${own.map((list, i) => `${i + 1}: ${cell(list)}`).join('  ')}`);
-    console.log(`     cages: ${own.map((list, i) => `${i + 1}: ${at(list.map((r) => r.cages), 0.5)}`).join('  ')}   slowest to make: ${Math.max(...own.flat().map((r) => r.ms)).toFixed(1)} ms`);
+    console.log(`     cages: ${own.map((list, i) => `${i + 1}: ${at(list.map((r) => r.cages), 0.5)}`).join('  ')}`);
+    const time = (list: Report[]): string => [0.5, 0.95, 1].map((part) => at(list.map((r) => r.ms), part).toFixed(0)).join('-');
+    console.log(`     ms to make one, usual-slow-slowest: ${own.map((list, i) => `${i + 1}: ${time(list)}`).join('  ')}`);
   }
   const twice = new Map<string, string>();
   let faults = 0;
+  let repeats = 0;
   for (const { id, faults: own, shape } of reports) {
     const name = formatPuzzleId(id);
-    if (twice.has(shape)) own.push(`the same as ${twice.get(shape)}`);
+    if (twice.has(shape) && id.size === 4) repeats++;
+    else if (twice.has(shape)) own.push(`the same as ${twice.get(shape)}`);
     twice.set(shape, name);
     if (own.length) {
       faults++;
       console.log(`${name}: ${own.join(', ')}`);
     }
   }
-  console.log(`${reports.length} puzzles, ${faults} with a fault`);
+  console.log(`${reports.length} puzzles, ${faults} with a fault, ${repeats} on 4x4 that came before`);
   if (faults) process.exitCode = 1;
 }
