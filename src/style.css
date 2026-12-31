@@ -460,6 +460,111 @@ p {
   box-shadow: none;
 }
 
+/*
+ * The main page fits in the window, so that no belt is a scroll away.
+ * A phone has everything a little closer together. A wide window that is low has the belts
+ * beside the rest. And the lower the window, the more of the words go that only explain.
+ */
+@media (max-width: 39.99rem) {
+  #app:has(.menu) {
+    padding: 0.5rem;
+  }
+
+  .menu {
+    gap: 0.4rem;
+  }
+
+  .hero {
+    padding: 0.35rem 0.1rem 0;
+  }
+
+  .hero .kicker {
+    margin-bottom: 0.35rem;
+  }
+
+  .hero h1 {
+    font-size: 1.85rem;
+  }
+
+  .hero p {
+    margin-top: 0.25rem;
+  }
+
+  .sizes h2,
+  .levels h2 {
+    margin-bottom: 0.3rem;
+  }
+
+  .size-choice {
+    padding: 0.35rem 0.2rem 0.3rem;
+  }
+
+  .level-play {
+    padding: 0.4rem 0.6rem;
+  }
+}
+
+@media (min-width: 40rem) and (max-height: 54rem) {
+  #app:has(.menu) {
+    max-width: 54rem;
+  }
+
+  .menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    /* The last row takes what the belts are higher than the rest. */
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 1.25rem;
+    align-items: start;
+  }
+
+  .menu > * {
+    grid-column: 1;
+  }
+
+  .menu > .titlebar {
+    grid-column: 1 / -1;
+  }
+
+  .menu > .levels {
+    grid-column: 2;
+    grid-row: 2 / -1;
+    /* Level with the headline beside it. */
+    padding-top: 0.75rem;
+  }
+}
+
+@media (max-width: 39.99rem) and (max-height: 48.5rem), (max-height: 34rem) {
+  .hero p:not(.kicker),
+  .level-asks {
+    display: none;
+  }
+}
+
+@media (max-width: 39.99rem) and (max-height: 40rem), (max-height: 27rem) {
+  .hero,
+  .sizes h2,
+  .levels h2 {
+    display: none;
+  }
+
+  .level-play {
+    padding: 0.3rem 0.6rem;
+  }
+}
+
+/* A phone on its side: the belts have the whole height, and the bar is beside them as well. */
+@media (min-width: 40rem) and (max-height: 27rem) {
+  .menu > .titlebar {
+    grid-column: 1;
+  }
+
+  .menu > .levels {
+    grid-row: 1 / -1;
+    padding-top: 0;
+  }
+}
+
 /* ------------------------------------------------- while a puzzle is being made */
 
 .loading {
