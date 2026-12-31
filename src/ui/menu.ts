@@ -4,6 +4,7 @@ import type { Level } from '../core/types.ts';
 import { el } from '../kit/dom.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS, belt } from './belt.ts';
+import { boardIcon } from './board-icon.ts';
 
 /** The main page: which board, and which belt. */
 export function buildMenu(app: AppContext): HTMLElement {
@@ -35,7 +36,7 @@ function sizePicker(app: AppContext): HTMLElement {
     const button = el(
       'button',
       { class: `size-choice${chosen ? ' on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(chosen) },
-      el('i', { class: 'size-glyph', style: `--n:${size}`, 'aria-hidden': 'true' }),
+      boardIcon(size),
       el('b', { text: SIZE_LABELS[size] }),
       el('span', { text: `${size}×${size}` }),
     );

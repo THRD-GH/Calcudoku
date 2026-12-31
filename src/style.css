@@ -24,6 +24,7 @@
   --accent-text: #2f6690;
   --accent-dim: #dbe8ee;
   --coral: #f06951;
+  --gold: #dcb65c;
   --mark: #414c57;
   --wrong-ink: #8c1a15;
   --sel: rgba(190, 150, 60, 0.34);
@@ -267,12 +268,15 @@ p {
 
 .size-choice {
   display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem 0.3rem 0.45rem;
+  /* Room for the largest of the four drawings, so that the words are in one line. */
+  grid-template-rows: 52px;
+  place-items: center;
+  gap: 0.1rem;
+  padding: 0.55rem 0.3rem 0.45rem;
 }
 
 .size-choice b {
+  margin-top: 0.3rem;
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -289,18 +293,27 @@ p {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-/* The board in small, with cells of one size, so that a bigger board is a bigger drawing. */
-.size-glyph {
-  --step: 0.28rem;
-  width: calc(var(--n) * var(--step) + 1px);
-  height: calc(var(--n) * var(--step) + 1px);
-  margin: calc((7 - var(--n)) * var(--step) / 2) 0;
-  border: solid var(--line-strong);
-  border-width: 0 1px 1px 0;
-  background:
-    repeating-linear-gradient(to right, var(--line-strong) 0 1px, transparent 1px var(--step)),
-    repeating-linear-gradient(to bottom, var(--line-strong) 0 1px, transparent 1px var(--step)),
-    var(--cell);
+/* The cages of the boards in small. */
+.board-icon .plain {
+  fill: var(--cell);
+}
+
+.board-icon .blue {
+  fill: var(--accent);
+}
+
+.board-icon .coral {
+  fill: var(--coral);
+}
+
+.board-icon .gold {
+  fill: var(--gold);
+}
+
+.board-icon .walls {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2px;
 }
 
 .levels {
