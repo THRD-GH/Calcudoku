@@ -1,0 +1,19 @@
+{
+  "name": "calcudoku",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node tools/kit/kit.ts check && tsc --noEmit && vite build && node tools/build-sw.ts",
+    "fill": "node tools/fill-tries.ts",
+    "verify": "node tools/verify.ts",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.1.5"
+  }
+}

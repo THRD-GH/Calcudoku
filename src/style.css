@@ -1,0 +1,330 @@
+/* The colours, the lettering and the square corners are those of the other DanDoku games. */
+:root {
+  --font-ui: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --radius: 2px;
+  --bg: #f4efe5;
+  --panel: #fffdfa;
+  --text: #17273d;
+  --dim: #56616c;
+  --line: #17273d3d;
+  --accent: #3979a8;
+  --accent-dim: #dbe8ee;
+  --cell: #fffdfa;
+  --cage-line: #17273d;
+  --grid-line: #17273d40;
+  --mark: #414c57;
+  --peer: #f3efe6;
+  --cage-peer: #dbe8ee;
+  --same: #cfe0ea;
+  --sel: #ead9ae;
+  --wrong-ink: #8c1a15;
+  --k-edit: #e9ded0;
+  --k-aid: #dbe8ee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.4 var(--font-ui);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 560px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 8px;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.brand {
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+}
+
+.note,
+.rules {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.rules,
+.words {
+  margin: 0;
+}
+
+.words {
+  min-height: 1.4em;
+  font-weight: 600;
+  text-align: center;
+}
+
+button {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button[aria-pressed='true'] {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+  background: var(--accent-dim);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.size {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 2px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.size span {
+  font-family: var(--font-mono);
+}
+
+.belts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.belt {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 5px 4px 3px;
+  font-size: 12px;
+}
+
+.dye {
+  height: 8px;
+  border: 1px solid var(--text);
+}
+
+.b1 {
+  background: #fffdfa;
+}
+
+.b2 {
+  background: #efc44f;
+}
+
+.b3 {
+  background: #6c9a72;
+}
+
+.b4 {
+  background: #3979a8;
+}
+
+.b5 {
+  background: #8a563b;
+}
+
+.b6 {
+  background: #17273d;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar .key {
+  width: 44px;
+  height: 36px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.name {
+  margin-right: auto;
+  white-space: pre;
+}
+
+.clock {
+  font-family: var(--font-mono);
+}
+
+.place {
+  display: flex;
+  justify-content: center;
+}
+
+/*
+ * As wide as the page, unless the window is too low for that. Everything on the
+ * board is measured from its width: 1cqw is a hundredth of it.
+ */
+.board {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr));
+  width: min(100%, max(260px, 100dvh - 330px));
+  aspect-ratio: 1;
+  border: 3px solid var(--cage-line);
+  background: var(--cell);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.cages {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  shape-rendering: crispEdges;
+}
+
+.cages path {
+  vector-effect: non-scaling-stroke;
+}
+
+.cages .thin {
+  stroke: var(--grid-line);
+  stroke-width: 1px;
+}
+
+.cages .heavy {
+  stroke: var(--cage-line);
+  stroke-width: 3px;
+  stroke-linecap: square;
+}
+
+.cell {
+  --cell-size: calc(100cqw / var(--n));
+  position: relative;
+  outline: none;
+  font-style: normal;
+  cursor: pointer;
+}
+
+.cell.peer {
+  background: var(--peer);
+}
+
+.cell.cage-peer {
+  background: var(--cage-peer);
+}
+
+.cell.same {
+  background: var(--same);
+}
+
+.cell.sel {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.target {
+  position: absolute;
+  top: calc(var(--cell-size) * 0.05);
+  left: calc(var(--cell-size) * 0.09);
+  font-size: clamp(11.5px, var(--cell-size) * 0.23, 20px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.cell .digit {
+  position: absolute;
+  inset: calc(var(--cell-size) * 0.16) 0 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--cell-size) * 0.54);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.cell.wrong .digit {
+  color: var(--wrong-ink);
+  text-decoration: underline;
+}
+
+.marks {
+  position: absolute;
+  inset: calc(var(--cell-size) * 0.31) calc(var(--cell-size) * 0.08) calc(var(--cell-size) * 0.05);
+  display: grid;
+  grid-template: repeat(2, 1fr) / repeat(var(--mark-columns), 1fr);
+  place-items: center;
+  color: var(--mark);
+  font-size: clamp(10.5px, var(--cell-size) * 0.23, 20px);
+  line-height: 1;
+}
+
+.marks em {
+  font-style: normal;
+}
+
+.digits {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 6px;
+}
+
+.digits .key {
+  height: 52px;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tools .key {
+  height: 42px;
+  background: var(--k-edit);
+}
+
+.tools .aid {
+  background: var(--k-aid);
+}
+
+.tools .key[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--panel);
+}
