@@ -4,8 +4,9 @@ A number puzzle for [DanDoku](https://dandoku.com). Every row and every column
 holds each digit once, and the digits of each cage make its number with its sign:
 12× in two cells of a 6×6 board is 2 and 6, or 3 and 4.
 
-It is being built. What there is so far: the puzzles, and a simple board to play
-them on. `npm install`, then `npm run dev`.
+It is being built. What there is so far: the puzzles, a main page to choose them
+from, and the page to play them on. Still missing are hints, help, stats, settings
+and playing offline. `npm install`, then `npm run dev`.
 
 ## The boards
 
