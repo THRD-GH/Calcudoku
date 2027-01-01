@@ -5,15 +5,17 @@
  * Everything is read again each time it is needed: the game may be open in another tab,
  * and that one has its own things to write down.
  */
-import { MOST_PUZZLES, formatPuzzleId, isSize } from '../core/types.ts';
+import { MOST_PUZZLES, formatPuzzleId, isSize, parsePuzzleId } from '../core/types.ts';
 import type { Puzzle, PuzzleId, Size } from '../core/types.ts';
+import { daysWith } from '../kit/days.ts';
 import { read, write } from '../kit/stored.ts';
 import type { ThemeSettings } from '../kit/theme.ts';
-import type { SavedGame } from './state.ts';
+import type { Game, SavedGame } from './state.ts';
 
 const KEY = {
   settings: 'kc:v1:settings',
   history: 'kc:v1:history',
+  days: 'kc:v1:days',
   save: 'kc:v1:save',
 } as const;
 
@@ -49,22 +51,52 @@ export const saveSettings = (settings: Settings): void => void write(KEY.setting
 
 export interface PuzzleRecord {
   finished: true;
-  /** The best time, and when that was. */
+  /** The best time, when that was, and the hints and checks it took. */
   bestMs: number;
   bestAt: number;
+  hints: number;
+  checks: number;
+  /** The hints and checks of every time it was solved. */
+  allHints: number;
+  allChecks: number;
 }
 
 /** Every puzzle that has been solved, by its name. */
 export type History = Record<string, PuzzleRecord>;
 
-export const loadHistory = (): History => read<History | null>(KEY.history, null) ?? {};
+/** Nothing was counted in the first records. */
+const NOT_COUNTED = { hints: 0, checks: 0, allHints: 0, allChecks: 0 };
 
-/** This puzzle was solved in so much time. The better of two times is kept. */
-export function recordFinish(id: PuzzleId, ms: number, now = Date.now()): void {
+/** What is stored can be damaged. A record without its time is left out, so that the others can still be added up. */
+export function loadHistory(): History {
+  const stored = Object.entries(read<Record<string, PuzzleRecord | null> | null>(KEY.history, null) ?? {});
+  const whole = stored.filter(([, record]) => [record?.bestMs, record?.bestAt].every(Number.isFinite));
+  return Object.fromEntries(whole.map(([key, record]) => [key, { ...NOT_COUNTED, ...record! }]));
+}
+
+/** The days on which a puzzle was solved, and how many of them there are in a row. */
+const { rememberDay, streak } = daysWith(KEY.days, () => Object.values(loadHistory()).map(({ bestAt }) => bestAt));
+export { streak };
+
+/** This puzzle was solved. The better of two times is kept, with the hints and checks it took. */
+export function recordFinish({ id, time, hints, checks }: Pick<Game, 'id' | 'time' | 'hints' | 'checks'>, now = Date.now()): void {
+  rememberDay(now);
   const history = loadHistory();
   const key = formatPuzzleId(id);
-  if (history[key]?.bestMs <= ms) return;
-  write(KEY.history, { ...history, [key]: { finished: true, bestMs: ms, bestAt: now } satisfies PuzzleRecord });
+  const before: PuzzleRecord | undefined = history[key];
+  const best = before && before.bestMs <= time ? before : { bestMs: time, bestAt: now, hints, checks };
+  const allHints = (before?.allHints ?? 0) + hints;
+  const allChecks = (before?.allChecks ?? 0) + checks;
+  write(KEY.history, { ...history, [key]: { ...best, finished: true, allHints, allChecks } satisfies PuzzleRecord });
+}
+
+/** Forget the times of one belt on one board. All its puzzles are new again. */
+export function resetPool(pool: Pool): void {
+  const others = Object.entries(loadHistory()).filter(([key]) => {
+    const id = parsePuzzleId(key);
+    return !id || !samePool(id, pool);
+  });
+  write(KEY.history, Object.fromEntries(others));
 }
 
 // ----------------------------------------------------------- unfinished games

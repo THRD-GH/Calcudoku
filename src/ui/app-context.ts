@@ -12,6 +12,7 @@ export interface AppContext {
   /** How many puzzles each belt has. */
   setPoolSize(count: number): void;
   goMenu(): void;
+  goStats(): void;
   openHelp(): void;
   openSettings(): void;
   /** A new puzzle of this belt on this board, whichever number comes up. */

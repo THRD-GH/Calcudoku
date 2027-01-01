@@ -146,6 +146,8 @@ export const PUZZLES = [
   `Each belt starts with ${many(first, 'puzzle')} on each board. In Settings you can have up to ${grouped(most)}. ${SIZE_LABELS[smallest]} ends at ${MOST_PUZZLES[smallest]}, so that no puzzle comes twice.`,
   `You can leave a puzzle at any time. A button on the main page takes you back to it. The last ${MOST_UNFINISHED} are kept.`,
   'When a puzzle is solved, tap beside the box to look at the board. “Finished board” on the main page shows it again until you open another puzzle.',
+  'The three bars on the main page open Stats: how many you have solved, and your best and average time for each belt on each board. Tap a belt there to see its puzzles, and a puzzle to play it again.',
+  'The day streak is how many days in a row you have solved something.',
 ];
 
 export const KEYBOARD = [

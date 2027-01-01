@@ -25,6 +25,7 @@ import { openHelp } from './ui/help.ts';
 import { buildMenu } from './ui/menu.ts';
 import { Play } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
+import { buildStats } from './ui/stats.ts';
 
 const settings = loadSettings();
 const root = document.getElementById('app')!;
@@ -47,6 +48,14 @@ function show(page: HTMLElement): void {
   window.scrollTo(0, 0);
   screenChanged();
   settleBack();
+}
+
+/** A page without a puzzle on it. Nothing has to be made for anybody then. */
+function showAway(build: (app: AppContext) => HTMLElement): void {
+  leave();
+  callOff();
+  onMenu = build === buildMenu;
+  show(build(app));
 }
 
 // ------------------------------------------------------------------- puzzles
@@ -133,12 +142,8 @@ const app: AppContext = {
     // It says on every belt how many are left.
     if (onMenu) app.goMenu();
   },
-  goMenu() {
-    leave();
-    callOff();
-    onMenu = true;
-    show(buildMenu(app));
-  },
+  goMenu: () => showAway(buildMenu),
+  goStats: () => showAway(buildStats),
   openHelp,
   openSettings: () => openSettings(app),
   playNew(pool) {
@@ -163,7 +168,7 @@ const app: AppContext = {
     if (gone) sayRemoved([displayPuzzleId(gone.id)], MOST_UNFINISHED);
   },
   finish(game) {
-    recordFinish(game.id, game.time);
+    recordFinish(game);
     dropGame(game.id);
   },
 };

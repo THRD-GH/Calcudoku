@@ -2,7 +2,7 @@ import { LEVELS, SIZES, SIZE_LABELS } from '../core/types.ts';
 import type { Level } from '../core/types.ts';
 import { puzzlesOn, solvedIn } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
-import { helpIcon, settingsIcon } from '../kit/icons.ts';
+import { helpIcon, settingsIcon, statsIcon } from '../kit/icons.ts';
 import { themeToggle } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS, belt } from './belt.ts';
@@ -23,6 +23,7 @@ export function buildMenu(app: AppContext): HTMLElement {
         'div',
         { class: 'titlebar-actions' },
         themeToggle(() => app.settings, (theme) => app.setTheme(theme)),
+        iconButton('Stats', statsIcon(), () => app.goStats()),
         iconButton('How to play', helpIcon(), () => app.openHelp()),
         iconButton('Settings', settingsIcon(), () => app.openSettings()),
       ),
