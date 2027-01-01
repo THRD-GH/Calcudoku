@@ -19,6 +19,7 @@ import { toast } from './kit/panels.ts';
 import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { screenChanged } from './kit/taps.ts';
 import { paintThemeToggles } from './kit/theme.ts';
+import { sayRemoved } from './kit/unfinished.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openHelp } from './ui/help.ts';
 import { buildMenu } from './ui/menu.ts';
@@ -159,7 +160,7 @@ const app: AppContext = {
     // A puzzle that was only looked at leaves nothing behind.
     if (game.untouched) return dropGame(game.id);
     const gone = keepGame({ id: game.id, puzzle: game.puzzle, ...game.toSave() });
-    if (gone) toast(`Only ${MOST_UNFINISHED} unfinished games are kept. The oldest, ${displayPuzzleId(gone.id)}, was removed.`, 5000);
+    if (gone) sayRemoved([displayPuzzleId(gone.id)], MOST_UNFINISHED);
   },
   finish(game) {
     recordFinish(game.id, game.time);

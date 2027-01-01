@@ -7,8 +7,8 @@ import type { Reason } from '../core/hints.ts';
 import { allDigits, digitsOf, isOne, linesOf, popcount } from '../core/lines.ts';
 import { unused } from '../core/possible.ts';
 import type { Cage, Puzzle } from '../core/types.ts';
-import { many } from '../kit/dom.ts';
 import type { Hint, HintStep } from '../kit/hint.ts';
+import { aNumber, list, many, word } from '../kit/words.ts';
 
 export interface HintText {
   title: string;
@@ -26,13 +26,9 @@ export const cellName = (size: number, cell: number): string => `R${Math.floor(c
 type Step = HintStep<Reason>;
 type RuleStep = Extract<Step, { technique: 'rule' }>;
 
-/** "1, 4 and 7" */
-export const list = (parts: readonly (string | number)[], word: 'and' | 'or' = 'and'): string =>
-  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} ${word} ${parts[parts.length - 1]}`;
-
 /** "a 1 and two 3s" */
 const held = (digits: readonly number[]): string =>
-  list([...new Set(digits)].sort((a, b) => a - b).map((digit) => [`a ${digit}`, `two ${digit}s`, `three ${digit}s`][digits.filter((other) => other === digit).length - 1]));
+  list([...new Set(digits)].sort((a, b) => a - b).map((digit) => [aNumber(digit), `two ${digit}s`, `three ${digit}s`][digits.filter((other) => other === digit).length - 1]));
 
 const start = (words: string): string => words[0].toUpperCase() + words.slice(1);
 
@@ -56,7 +52,7 @@ export function hintText({ size, cages }: Puzzle, values: readonly number[], hin
   /** "row 4", or "rows 1 and 2". Lines of one kind only. */
   const linesNamed = (group: readonly number[]): string => {
     const kind = group[0] < size ? 'row' : 'column';
-    return `${kind}${group.length > 1 ? 's' : ''} ${list(group.map((l) => (l % size) + 1))}`;
+    return `${word(group.length, kind)} ${list(group.map((l) => (l % size) + 1))}`;
   };
 
   /** Whether a cell is told by what is left for it, or by what has gone from it, whichever is shorter. */
@@ -122,7 +118,7 @@ export function hintText({ size, cages }: Puzzle, values: readonly number[], hin
       }
       return free ? `${crossed}, ${settled}` : `However it is filled, ${settled}`;
     };
-    return { title: fits.length === 1 ? 'One set of digits' : 'Several sets of digits', why: `${can}. ${so()}.`, cells: looking };
+    return { title: word(fits.length, 'One set of digits', 'Several sets of digits'), why: `${can}. ${so()}.`, cells: looking };
   };
 
   /** A digit that a cage has in a line whichever way it is filled. */
@@ -131,9 +127,9 @@ export function hintText({ size, cages }: Puzzle, values: readonly number[], hin
     const settles = step.cells.every((cell) => isOne(left(cell)));
     const loses = settles ? step.cells : step.rule.cells.filter((cell) => !cage.cells.includes(cell) && marks[cell] & ~left(cell));
     const takes = digitsOf(loses.reduce((all, cell) => all | (marks[cell] & ~left(cell)), 0));
-    const so = settles ? outcome(step.cells, left) : `no other cell of ${line} can take ${takes.length === 1 ? 'it' : 'them'}`;
+    const so = settles ? outcome(step.cells, left) : `no other cell of ${line} can take ${word(takes.length, 'it', 'them')}`;
     return {
-      title: `A cage rules out ${takes.length === 1 ? 'a digit' : 'digits'}`,
+      title: `A cage rules out ${word(takes.length, 'a digit', 'digits')}`,
       why: `However ${cageOf(cage)} is filled, it has ${held(takes)} in ${line}. So ${so}.`,
       cells: [...cage.cells, ...loses, hint.cell],
     };
@@ -183,7 +179,7 @@ export function hintText({ size, cages }: Puzzle, values: readonly number[], hin
     const seen = new Set([...rule.lines.flatMap((l) => lines[l]), ...parts.flatMap(({ cage }) => (cage === undefined ? [] : cages[cage].cells)), ...few]);
     return {
       title: `${times ? 'Multiplying' : 'Adding'} up ${one ? `a ${kind}` : `two ${kind}s`}`,
-      why: `${start(linesNamed(rule.lines))} ${times ? 'multipl' : 'add'}${one ? (times ? 'ies' : 's') : times ? 'y' : ''} up to ${grouped(whole)}. ${without} ${it} ${sum}. ${so}`,
+      why: `${start(linesNamed(rule.lines))} ${times ? word(rule.lines.length, 'multiplies', 'multiply') : word(rule.lines.length, 'adds', 'add')} up to ${grouped(whole)}. ${without} ${it} ${sum}. ${so}`,
       cells: [...seen, hint.cell],
     };
   };
@@ -204,7 +200,7 @@ export function hintText({ size, cages }: Puzzle, values: readonly number[], hin
     const group = digits.length === 2 ? 'pair' : 'triple';
     switch (technique) {
       case 'hidden single':
-        return { title: 'Hidden single', why: `In ${inside} only ${at(cells[0])} can still take a ${digits[0]}.`, cells: looking };
+        return { title: 'Hidden single', why: `In ${inside} only ${at(cells[0])} can still take ${aNumber(digits[0])}.`, cells: looking };
       case 'naked single': {
         const others = digitsOf(allDigits(size)).filter((digit) => digit !== digits[0]);
         return {
@@ -247,9 +243,9 @@ function difference(x: string, y: string, by: number): string {
 /** "R3C5 is then 2 times R4C2" */
 function ratio(x: string, y: string, whole: number, has: number): string {
   if (whole === has) return `${x} is then the same as ${y}`;
-  if (whole % has === 0) return `${x} is then ${whole / has} times ${y}`;
-  if (has % whole === 0) return `${y} is then ${has / whole} times ${x}`;
+  if (whole % has === 0) return `${x} is then ${many(whole / has, 'time')} ${y}`;
+  if (has % whole === 0) return `${y} is then ${many(has / whole, 'time')} ${x}`;
   let [a, b] = [whole, has];
   while (b > 0) [a, b] = [b, a % b];
-  return `${has / a} times ${x} is then ${whole / a} times ${y}`;
+  return `${many(has / a, 'time')} ${x} is then ${many(whole / a, 'time')} ${y}`;
 }

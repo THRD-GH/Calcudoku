@@ -2,7 +2,7 @@ import { displayPuzzleId } from '../core/types.ts';
 import { dropGame, unfinishedGames } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
-import { unfinishedGames as list } from '../kit/unfinished.ts';
+import { unfinishedGames as list, resumeWords } from '../kit/unfinished.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS } from './belt.ts';
 
@@ -16,8 +16,10 @@ export function carryOn(app: AppContext): HTMLElement | null {
   const games = unfinishedGames();
   const { finishedBoard } = app;
   const row: HTMLElement[] = [];
-  if (games.length === 1) row.push(button(`Resume ${displayPuzzleId(games[0].id)}`, () => app.play(games[0].id)));
-  if (games.length > 1) row.push(button(`${games.length} unfinished games`, () => openList(app)));
+  if (games.length > 0) {
+    const names = games.map(({ id }) => displayPuzzleId(id));
+    row.push(button(resumeWords(names), () => (games.length === 1 ? app.play(games[0].id) : openList(app))));
+  }
   if (finishedBoard) {
     const back = button('Finished board', () => app.showFinished(), 'plain');
     back.setAttribute('aria-label', `Finished board ${displayPuzzleId(finishedBoard)}`);

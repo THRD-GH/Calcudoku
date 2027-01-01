@@ -7,8 +7,9 @@ import { MOST_PUZZLES, SIZES, SIZE_INITIALS, SIZE_LABELS, displayPuzzleId } from
 import type { Level, Puzzle, PuzzleId, Size } from '../core/types.ts';
 import type { Position } from '../game/state.ts';
 import { MOST_UNFINISHED, POOL_SIZES } from '../game/storage.ts';
+import { list, many } from '../kit/words.ts';
 import { BELTS } from './belt.ts';
-import { grouped, list, together } from './hint-text.ts';
+import { grouped, together } from './hint-text.ts';
 import type { TOOLS } from './tools.ts';
 
 const [smallest, largest] = [SIZES[0], SIZES[SIZES.length - 1]];
@@ -142,7 +143,7 @@ const [first, most] = [POOL_SIZES[0], POOL_SIZES[POOL_SIZES.length - 1]];
 export const PUZZLES = [
   `${displayPuzzleId(NAMED)} is puzzle ${NAMED.number} of the ${beltOf(NAMED)} on the ${SIZE_LABELS[NAMED.size]} board. ${list(SIZES.map((size) => SIZE_INITIALS[size]))} are the boards ${list(SIZES.map((size) => SIZE_LABELS[size]))}, and 1 to 6 the belts from white to black.`,
   'The same name is the same puzzle on every device.',
-  `Each belt starts with ${first} puzzles on each board. In Settings you can have up to ${grouped(most)}. ${SIZE_LABELS[smallest]} ends at ${MOST_PUZZLES[smallest]}, so that no puzzle comes twice.`,
+  `Each belt starts with ${many(first, 'puzzle')} on each board. In Settings you can have up to ${grouped(most)}. ${SIZE_LABELS[smallest]} ends at ${MOST_PUZZLES[smallest]}, so that no puzzle comes twice.`,
   `You can leave a puzzle at any time. A button on the main page takes you back to it. The last ${MOST_UNFINISHED} are kept.`,
   'When a puzzle is solved, tap beside the box to look at the board. “Finished board” on the main page shows it again until you open another puzzle.',
 ];

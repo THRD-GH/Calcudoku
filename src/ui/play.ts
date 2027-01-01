@@ -9,7 +9,7 @@ import { displayPuzzleId } from '../core/types.ts';
 import type { Puzzle, PuzzleId } from '../core/types.ts';
 import { Game } from '../game/state.ts';
 import type { SavedGame } from '../game/state.ts';
-import { el, formatTime, many } from '../kit/dom.ts';
+import { el, formatTime } from '../kit/dom.ts';
 import { fireworks } from '../kit/fireworks.ts';
 import { findHint } from '../kit/hint.ts';
 import { backIcon, helpIcon, pauseIcon, playIcon } from '../kit/icons.ts';
@@ -18,6 +18,7 @@ import { digitKey } from '../kit/keys.ts';
 import { confirmDialog, openOverlay, overlaysOpen, toast } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
 import { themeToggle } from '../kit/theme.ts';
+import { many, word } from '../kit/words.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS } from './belt.ts';
 import { Board } from './board.ts';
@@ -268,7 +269,7 @@ export class Play {
     const wrong = this.game.wrongCells().length;
     if (wrong > 0) {
       // A hint is worked out from what is on the board, so that has to be right.
-      toast(`${many(wrong, 'entry is', 'entries are')} wrong. Check shows which ${wrong === 1 ? 'one' : 'ones'}.`);
+      toast(`${many(wrong, 'entry is', 'entries are')} wrong. Check shows which ${word(wrong, 'one')}.`);
       return;
     }
     const found = findHint(values, geometryOf(puzzle.size), { tools: hintTools(puzzle.size, puzzle.cages) });

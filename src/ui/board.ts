@@ -1,6 +1,7 @@
 import { bit, digitsOf } from '../core/lines.ts';
 import type { Cage, Puzzle } from '../core/types.ts';
 import { el } from '../kit/dom.ts';
+import { many } from '../kit/words.ts';
 
 /** What the board shows at one moment. */
 export interface BoardView {
@@ -162,5 +163,5 @@ export class Board {
 
 function labelFor(cell: number, size: number, cage: Cage, value: number, marks: number, wrong: boolean): string {
   const what = value ? `${value}${wrong ? ', incorrect' : ''}` : marks ? `pencilled ${digitsOf(marks).join(' ')}` : 'empty';
-  return `row ${Math.floor(cell / size) + 1}, column ${(cell % size) + 1}, cage ${cage.target} ${SPOKEN[cage.sign]} in ${cage.cells.length} cells, ${what}`;
+  return `row ${Math.floor(cell / size) + 1}, column ${(cell % size) + 1}, cage ${cage.target} ${SPOKEN[cage.sign]} in ${many(cage.cells.length, 'cell')}, ${what}`;
 }
