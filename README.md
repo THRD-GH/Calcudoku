@@ -5,8 +5,8 @@ holds each digit once, and the digits of each cage make its number with its sign
 12× in two cells of a 6×6 board is 2 and 6, or 3 and 4.
 
 It is being built. What there is so far: the puzzles, a main page to choose them
-from, the page to play them on, hints, and the way back to a game that was left
-unfinished. Still missing are help, stats, most of the settings and playing offline.
+from, the page to play them on, hints, help, and the way back to a game that was left
+unfinished. Still missing are stats, most of the settings and playing offline.
 `npm install`, then `npm run dev`.
 
 ## The boards
@@ -48,6 +48,16 @@ Its words are in [src/ui/hint-text.ts](src/ui/hint-text.ts).
 [tests/hint-text.test.ts](tests/hint-text.test.ts) reads every sentence again and holds
 it against the solution, because the right digit for a wrong reason would be worse than
 no hint.
+
+## Help
+
+"How to play" is behind the question mark, on the main page and on the page of a puzzle:
+the rules, a puzzle worked through in three pictures, and what the keys and the belts are.
+
+Its words are in [src/ui/help-text.ts](src/ui/help-text.ts). The example is a real puzzle,
+and [tests/help.test.ts](tests/help.test.ts) holds the words and the pictures against it.
+The keys are listed in [src/ui/tools.ts](src/ui/tools.ts), for the help and for the page of
+a puzzle alike.
 
 ## How a puzzle is made
 

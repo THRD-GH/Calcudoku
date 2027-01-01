@@ -2,17 +2,16 @@ import { LEVELS, SIZES, SIZE_LABELS } from '../core/types.ts';
 import type { Level } from '../core/types.ts';
 import { puzzlesOn, solvedIn } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
-import { settingsIcon } from '../kit/icons.ts';
+import { helpIcon, settingsIcon } from '../kit/icons.ts';
 import { themeToggle } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS, belt } from './belt.ts';
 import { boardIcon } from './board-icon.ts';
+import { iconButton } from './icons.ts';
 import { carryOn } from './unfinished.ts';
 
 /** The main page: which board, and which belt. */
 export function buildMenu(app: AppContext): HTMLElement {
-  const settings = el('button', { class: 'icon-button', type: 'button', 'aria-label': 'Settings', title: 'Settings' }, settingsIcon());
-  settings.addEventListener('click', () => app.openSettings());
   return el(
     'div',
     { class: 'menu' },
@@ -20,7 +19,13 @@ export function buildMenu(app: AppContext): HTMLElement {
       'header',
       { class: 'titlebar' },
       el('span', { class: 'id', text: 'Calcudoku' }),
-      el('div', { class: 'titlebar-actions' }, themeToggle(() => app.settings, (theme) => app.setTheme(theme)), settings),
+      el(
+        'div',
+        { class: 'titlebar-actions' },
+        themeToggle(() => app.settings, (theme) => app.setTheme(theme)),
+        iconButton('How to play', helpIcon(), () => app.openHelp()),
+        iconButton('Settings', settingsIcon(), () => app.openSettings()),
+      ),
     ),
     el(
       'div',

@@ -12,7 +12,7 @@ import type { SavedGame } from '../game/state.ts';
 import { el, formatTime, many } from '../kit/dom.ts';
 import { fireworks } from '../kit/fireworks.ts';
 import { findHint } from '../kit/hint.ts';
-import { backIcon, checkIcon, eraseIcon, hintIcon, marksIcon, pauseIcon, playIcon, redoIcon, undoIcon } from '../kit/icons.ts';
+import { backIcon, helpIcon, pauseIcon, playIcon } from '../kit/icons.ts';
 import { keepClear } from '../kit/keep-clear.ts';
 import { digitKey } from '../kit/keys.ts';
 import { confirmDialog, openOverlay, overlaysOpen, toast } from '../kit/panels.ts';
@@ -25,16 +25,15 @@ import { tapsToTakeBack } from './double-tap.ts';
 import type { DigitTap } from './double-tap.ts';
 import { cellName, hintText } from './hint-text.ts';
 import { holdLight } from './hold-light.ts';
-import { nextIcon, restartIcon } from './icons.ts';
+import { iconButton } from './icons.ts';
+import { TOOLS } from './tools.ts';
+import type { Tool } from './tools.ts';
 
 /**
  * The full board can be seen for a moment before the box with the time comes up. A finger that
  * has written the last digit with two quick taps is off the screen by then as well.
  */
 const WIN_BOX_MS = 480;
-
-/** The four colours of the keys say what a key does before its drawing is read. */
-type Group = 'edit' | 'aid' | 'session';
 
 export class Play {
   readonly node: HTMLElement;
@@ -43,9 +42,9 @@ export class Play {
   private readonly board: Board;
   private readonly keys: HTMLElement;
   private readonly clock = el('button', { class: 'clock', type: 'button', 'aria-label': 'Time' });
-  private readonly undoKey = this.key('edit', 'Undo', undoIcon());
-  private readonly redoKey = this.key('edit', 'Redo', redoIcon());
-  private readonly pauseKey = this.key('session', 'Pause', pauseIcon());
+  private readonly undoKey = this.key(TOOLS.undo, () => this.move(this.game.undo()));
+  private readonly redoKey = this.key(TOOLS.redo, () => this.move(this.game.redo()));
+  private readonly pauseKey = this.key(TOOLS.pause, () => this.setPaused(!this.paused));
   private ticker?: ReturnType<typeof setInterval>;
   private winBox?: ReturnType<typeof setTimeout>;
   private selected = -1;
@@ -95,35 +94,47 @@ export class Play {
 
   private bar(): HTMLElement {
     const { id, puzzle } = this.game;
-    const back = el('button', { class: 'icon-button', type: 'button', 'aria-label': 'Back to the menu', title: 'Back to the menu' }, backIcon());
-    back.addEventListener('click', () => this.app.goMenu());
     return el(
       'header',
       { class: 'play-bar' },
-      back,
       el(
         'div',
-        { class: 'play-id' },
-        el('b', { text: displayPuzzleId(id) }),
-        el('span', { text: `${'★'.repeat(id.level)}${'☆'.repeat(6 - id.level)} · ${puzzle.size}×${puzzle.size}` }),
+        {},
+        iconButton('Back to the menu', backIcon(), () => this.app.goMenu()),
+        el(
+          'div',
+          { class: 'play-id' },
+          el('b', { text: displayPuzzleId(id) }),
+          el('span', { text: `${'★'.repeat(id.level)}${'☆'.repeat(6 - id.level)} · ${puzzle.size}×${puzzle.size}` }),
+        ),
       ),
-      this.clock,
-      themeToggle(() => this.app.settings, (theme) => this.app.setTheme(theme)),
+      el(
+        'div',
+        {},
+        this.clock,
+        themeToggle(() => this.app.settings, (theme) => this.app.setTheme(theme)),
+        iconButton('How to play', helpIcon(), () => this.app.openHelp()),
+      ),
     );
   }
 
   // ----------------------------------------------------------------------- keys
 
-  private key(group: Group, name: string, drawing: SVGSVGElement, hold = false): HTMLButtonElement {
-    const title = hold ? `${name} (hold)` : name;
-    return el('button', { class: `key ${group}`, type: 'button', 'aria-label': name, title }, drawing);
-  }
-
-  /** A key that goes off on a tap, or only when it is held. It is dead while the board is hidden. */
-  private bind(key: HTMLButtonElement, act: () => void, hold: boolean, quick: boolean): HTMLButtonElement {
+  /**
+   * One of the tools. It goes off on a tap, or only when it is held. What it does to the
+   * board it cannot do while the board is hidden or full. The others always work.
+   */
+  private key({ name, group, drawing, hold }: Tool, act: () => void): HTMLButtonElement {
+    const key = el('button', { class: `key ${group}`, type: 'button', 'aria-label': name, title: hold ? `${name} (hold)` : name }, drawing());
+    if (group === 'session') {
+      key.addEventListener('click', act);
+      return key;
+    }
     const press = (): void => {
       if (!this.paused && !this.finished) act();
     };
+    // Between two digits a finger is in a hurry, and slides as it lifts: hence `quick`.
+    const quick = group === 'edit';
     if (!hold) {
       bindTap(key, { onTap: press, quick });
       return key;
@@ -136,7 +147,7 @@ export class Play {
       },
       onTap: () => {
         light();
-        if (!this.finished) toast(`Hold ${key.getAttribute('aria-label')} to use it.`);
+        if (!this.finished) toast(`Hold ${name} to use it.`);
       },
       doubleTap: false,
       quick,
@@ -152,7 +163,6 @@ export class Play {
     }
     const keyOf = (node: Element): HTMLElement | null => node.closest<HTMLElement>('[data-digit]');
     const light = holdLight(numbers, keyOf);
-    // Between two digits a finger is in a hurry, and slides as it lifts: hence `quick`.
     bindTap(
       numbers,
       {
@@ -167,26 +177,18 @@ export class Play {
       (node) => Number(keyOf(node)?.dataset.digit ?? -1),
     );
 
-    const marks = this.bind(this.key('aid', 'Marks', marksIcon(), true), () => this.fillMarks(), true, false);
-    const check = this.bind(this.key('aid', 'Check', checkIcon(), true), () => this.check(), true, false);
-    const hint = this.bind(this.key('aid', 'Hint', hintIcon()), () => this.hint(), false, false);
-    const erase = this.bind(this.key('edit', 'Clear', eraseIcon(), true), () => this.erase(), true, true);
-    this.bind(this.undoKey, () => this.move(this.game.undo()), false, true);
-    this.bind(this.redoKey, () => this.move(this.game.redo()), false, true);
-    this.pauseKey.addEventListener('click', () => this.setPaused(!this.paused));
-    const next = this.key('session', 'New puzzle', nextIcon());
-    next.addEventListener('click', () => this.next());
-    const restart = this.key('session', 'Restart', restartIcon());
-    restart.addEventListener('click', () => this.restart());
-
-    // The tools have the places they have in Kakuro. New puzzle and Restart stand where it
-    // has its table and its zoom, which this game does not need.
-    return el(
-      'div',
-      { class: 'controls' },
-      numbers,
-      el('div', { class: 'tools' }, next, marks, check, restart, hint, this.pauseKey, this.undoKey, this.redoKey, erase),
-    );
+    const keys: Record<keyof typeof TOOLS, HTMLButtonElement> = {
+      next: this.key(TOOLS.next, () => this.next()),
+      marks: this.key(TOOLS.marks, () => this.fillMarks()),
+      check: this.key(TOOLS.check, () => this.check()),
+      restart: this.key(TOOLS.restart, () => this.restart()),
+      hint: this.key(TOOLS.hint, () => this.hint()),
+      pause: this.pauseKey,
+      undo: this.undoKey,
+      redo: this.redoKey,
+      clear: this.key(TOOLS.clear, () => this.erase()),
+    };
+    return el('div', { class: 'controls' }, numbers, el('div', { class: 'tools' }, ...Object.values(keys)));
   }
 
   // -------------------------------------------------------------------- playing
@@ -310,7 +312,8 @@ export class Play {
     this.paused = on;
     this.node.classList.toggle('paused', on);
     this.pauseKey.classList.toggle('on', on);
-    this.pauseKey.setAttribute('aria-label', on ? 'Resume' : 'Pause');
+    this.pauseKey.title = on ? 'Resume' : TOOLS.pause.name;
+    this.pauseKey.setAttribute('aria-label', this.pauseKey.title);
     this.pauseKey.replaceChildren(on ? playIcon() : pauseIcon());
     if (on) this.game.pause();
     else this.game.start();

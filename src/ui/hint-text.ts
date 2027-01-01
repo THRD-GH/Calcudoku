@@ -27,7 +27,7 @@ type Step = HintStep<Reason>;
 type RuleStep = Extract<Step, { technique: 'rule' }>;
 
 /** "1, 4 and 7" */
-const list = (parts: readonly (string | number)[], word: 'and' | 'or' = 'and'): string =>
+export const list = (parts: readonly (string | number)[], word: 'and' | 'or' = 'and'): string =>
   parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} ${word} ${parts[parts.length - 1]}`;
 
 /** "a 1 and two 3s" */
@@ -36,10 +36,10 @@ const held = (digits: readonly number[]): string =>
 
 const start = (words: string): string => words[0].toUpperCase() + words.slice(1);
 
-const grouped = (n: number): string => n.toLocaleString('en-GB');
+export const grouped = (n: number): string => n.toLocaleString('en-GB');
 
 /** A sum that stays on one line. */
-const together = (sign: string, parts: readonly (string | number)[]): string => parts.join(`\u00a0${sign}\u00a0`);
+export const together = (sign: string, parts: readonly (string | number)[]): string => parts.join(`\u00a0${sign}\u00a0`);
 
 /** The digits of a cage as a sum: "1 + 4 + 5", or "5 − 2" with the larger one first. */
 const written = (sign: string, digits: readonly number[]): string =>

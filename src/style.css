@@ -10,7 +10,12 @@
   --radius: 2px;
 }
 
+/*
+ * What the browser draws itself, such as a scrollbar, goes with the theme as well. `only`: a
+ * phone that darkens light pages leaves this one alone.
+ */
 :root {
+  color-scheme: only light;
   --bg: #f4efe5;
   --panel: #fffdfa;
   --panel-2: #f4efe5;
@@ -46,6 +51,7 @@
 }
 
 :root[data-theme='night'] {
+  color-scheme: dark;
   --bg: #0b1420;
   --page: linear-gradient(180deg, #0d1724 0%, #0b1420 40%, #070d14 100%);
   --panel: #16212f;
@@ -80,6 +86,7 @@
 }
 
 :root[data-theme='contrast'] {
+  color-scheme: dark;
   --bg: #000000;
   --panel: #000000;
   --panel-2: #0d0d0d;
@@ -632,27 +639,27 @@ p {
 
 .play-bar {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
   width: 100%;
 }
 
+/* The way back with the name, and the rest. In a narrow column beside the board the rest is under it. */
 .play-bar > * {
-  flex: 0 0 auto;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.play-bar > :first-child {
+  flex-grow: 1000;
 }
 
 .play-id {
-  flex: 1 1 auto;
-  min-width: 0;
   display: grid;
   gap: 0.05rem;
-}
-
-.play-id > * {
-  min-width: 0;
-  overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .play-id b {
@@ -666,12 +673,31 @@ p {
 }
 
 .clock {
+  flex: 1 0 auto;
   min-width: 4.2rem;
   height: 2.35rem;
   padding: 0 0.5rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
   background: var(--panel-2);
+}
+
+/* On the narrowest phones each part gives up a few pixels, so that it is one row there as well. */
+@media (max-width: 21rem) {
+  .play-bar {
+    gap: 0.35rem;
+  }
+
+  .play-bar .icon-button {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .clock {
+    min-width: 3.7rem;
+    height: 2.1rem;
+    padding: 0 0.3rem;
+  }
 }
 
 .board-area {
@@ -750,6 +776,7 @@ p {
 
 /* The cells a hint speaks of. They stand out until something on the board changes. */
 .cell.spotlit {
+  --mark: var(--text);
   background: var(--spotlit);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -914,6 +941,9 @@ p {
  * A window too low for the board with the keys under it: a phone held sideways, or a small
  * window on a PC. The board has the whole height then, and the bar and the keys are beside
  * it. 41 rem is the bar, the largest board and the keys, with the gaps between them.
+ *
+ * The board leaves 16.5 rem of the width to the column beside it, so that the keys stay wide
+ * enough in half a window as well. In the lowest windows the keys are a little lower.
  */
 @media (max-height: 40.99rem) and (min-aspect-ratio: 1) {
   #app {
@@ -921,8 +951,9 @@ p {
   }
 
   .play {
-    --room: min(100dvh - 1.5rem, 26.4rem);
+    --room: min(100dvh - 1.5rem, 100vw - 16.5rem, 26.4rem);
     --page: calc(var(--room) / 0.88);
+    --keys: min(9.25rem, 100dvh - 7.5rem);
     display: grid;
     grid-template: auto minmax(0, 1fr) / var(--room) minmax(0, 19rem);
     justify-content: center;
@@ -955,9 +986,13 @@ p {
   background: rgba(0, 0, 0, 0.6);
 }
 
+/* One that is higher than the window scrolls. */
 .panel {
   width: 100%;
   max-width: 22rem;
+  max-height: 86dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px;
   background: var(--panel);
   border: 2px solid var(--line-strong);
@@ -1012,8 +1047,11 @@ p {
 /* What is in Settings: a name, a line about it, and the buttons under it. */
 .setting {
   padding: 0.55rem 0;
-  border-bottom: 1px solid var(--line);
   font-size: 0.86rem;
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--line);
 }
 
 .setting .label small {
@@ -1043,10 +1081,15 @@ p {
   font-weight: 700;
 }
 
-/* The button that closes a panel. */
+/* The buttons that close a panel. They stay in sight while the rest of it scrolls. */
 .panel-footer {
+  position: sticky;
+  bottom: -14px;
   display: grid;
-  margin-top: 0.9rem;
+  margin: 10px -14px -14px;
+  padding: 10px 14px 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
 }
 
 .panel-footer.two {
@@ -1063,7 +1106,6 @@ p {
 .overlay.hint-sheet .panel {
   position: absolute;
   max-width: none;
-  overflow-y: auto;
 }
 
 .hint p {
@@ -1073,15 +1115,6 @@ p {
 
 .hint p + .summary {
   margin-top: 0.3rem;
-}
-
-.hint .panel-footer {
-  position: sticky;
-  bottom: -14px;
-  margin: 10px -14px -14px;
-  padding: 10px 14px 14px;
-  background: var(--panel);
-  border-top: 1px solid var(--line);
 }
 
 /* A small phone, upright or on its side: the same words in a lower box. */
@@ -1105,6 +1138,167 @@ p {
   }
 }
 
+/* ------------------------------------------------------------------ the help */
+
+.panel.help {
+  max-width: 30rem;
+}
+
+.help h3 {
+  margin: 1.3rem 0 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.help p,
+.help li {
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.help ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.help li + li {
+  margin-top: 0.2rem;
+}
+
+/* The boards and cages in it are pictures. A finger goes through them, or it could not scroll from there. */
+.help .board,
+.strip,
+.help .key {
+  pointer-events: none;
+}
+
+.help .board {
+  --board: 9.5rem;
+  border-width: 2px;
+  box-shadow: 3px 4px 0 var(--shadow);
+}
+
+.help .cages .heavy {
+  stroke-width: 2px;
+}
+
+/* All lines are white in this theme, and here the cages are only a little wider than the rest. */
+:root[data-theme='contrast'] .help .cages .thin {
+  stroke: #ffffff80;
+}
+
+.help .cell.spotlit {
+  box-shadow: none;
+}
+
+/* The number of a cage does not get smaller with the board, so the marks are a little lower. */
+.help .marks {
+  top: calc(var(--cell-size) * 0.37);
+}
+
+/* The words are beside the board, or under it where there is no room for that. */
+.help-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.help-step p {
+  flex: 1 1 7.8rem;
+}
+
+/* A cage for each sign. */
+.signs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  margin: 0.7rem 0;
+}
+
+@media (min-width: 30rem) {
+  .signs {
+    grid-template-columns: repeat(4, auto);
+  }
+}
+
+.signs figure {
+  margin: 0;
+}
+
+.signs figcaption {
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.strip {
+  container-type: inline-size;
+  display: grid;
+  grid-template: 2.4rem / repeat(var(--n), 1fr);
+  width: calc(var(--n) * 2.4rem + 4px);
+  background: var(--cell);
+  border: 2px solid var(--line-strong);
+}
+
+.strip .cell + .cell {
+  border-left: 1px solid var(--rule);
+}
+
+/* A key or a belt, and what it stands for. */
+.help-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.7rem;
+  margin: 0.55rem 0;
+}
+
+.help-row .key {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--radius);
+}
+
+.help-row .belt {
+  margin-top: 0.15rem;
+}
+
+.help-row b {
+  display: block;
+}
+
+.help table {
+  width: 100%;
+  margin-top: 0.8rem;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.help caption {
+  padding-bottom: 0.25rem;
+  text-align: left;
+}
+
+.help th,
+.help td {
+  padding: 0.25rem 0 0.25rem 0.5rem;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+}
+
+.help th[scope='row'] {
+  padding-left: 0;
+  text-align: left;
+}
+
 /* The games that were left unfinished: the row goes on with one, the bin throws it away. */
 .panel .summary {
   margin-bottom: 0.5rem;
@@ -1116,8 +1310,6 @@ p {
 .unfinished-picker {
   display: grid;
   gap: 0.3rem;
-  max-height: min(52dvh, 26rem);
-  overflow-y: auto;
 }
 
 .unfinished-row {

@@ -20,6 +20,7 @@ import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { screenChanged } from './kit/taps.ts';
 import { paintThemeToggles } from './kit/theme.ts';
 import type { AppContext } from './ui/app-context.ts';
+import { openHelp } from './ui/help.ts';
 import { buildMenu } from './ui/menu.ts';
 import { Play } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
@@ -137,6 +138,7 @@ const app: AppContext = {
     onMenu = true;
     show(buildMenu(app));
   },
+  openHelp,
   openSettings: () => openSettings(app),
   playNew(pool) {
     const id = nextOf(pool);
