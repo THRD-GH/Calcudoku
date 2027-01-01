@@ -73,8 +73,8 @@ test('the quick look at a 4×4 board finds the same as counting its solutions', 
 });
 
 test('a number is the same puzzle on every device, and stays that puzzle', () => {
-  // People will have saved these puzzles. If this fails, the generator no longer makes the
-  // same ones, and before the game is out that is all right: put the new value here then.
+  // People have these puzzles half done, and times for the ones they have solved. If this
+  // fails, the generator no longer makes the same ones, and it is the generator that is wrong.
   const all = createHash('sha256').update(JSON.stringify(puzzles)).digest('hex').slice(0, 16);
   assert.equal(all, 'a0abc070351fd0af');
 });

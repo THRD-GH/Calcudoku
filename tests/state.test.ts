@@ -113,6 +113,39 @@ test('Check finds the wrong digits, and Restart leaves nothing behind', () => {
   assert.ok(game.solved);
 });
 
+test('a game that was played on somewhere else goes on from there', () => {
+  const here = start();
+  here.tapDigit(0, 1);
+  const there = new Game(here.id, here.puzzle, here.toSave(1));
+  assert.deepEqual([there.values, there.savedAt], [here.values, 1]);
+
+  // Only the time has changed there, so the digit can still be taken back.
+  here.goOnFrom({ ...there.toSave(2), elapsedMs: 70_000 });
+  assert.deepEqual([here.time, here.savedAt, here.canUndo], [70_000, 2, true]);
+
+  there.tapDigit(0, 3);
+  there.tapDigit(6, 2);
+  there.checks = 1;
+  here.flagged = new Set([0]);
+  here.goOnFrom(there.toSave(3));
+  assert.deepEqual([here.values, here.marks, here.checks, here.savedAt], [there.values, there.marks, 1, 3]);
+  assert.deepEqual([here.canUndo, here.canRedo, here.flagged.size], [false, false, 0]);
+  // What is done here from now on is not done there.
+  here.tapDigit(9, 4);
+  assert.equal(there.values[9], 0);
+});
+
+test('a clock that is running goes on from the time it was given', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const game = start();
+  game.start();
+  t.mock.timers.tick(5000);
+  assert.equal(game.time, 5000);
+  game.goOnFrom({ ...game.toSave(), elapsedMs: 60_000 });
+  t.mock.timers.tick(2000);
+  assert.equal(game.time, 62_000);
+});
+
 test('hints and checks are counted from one visit to the next', () => {
   const game = start();
   game.hints++;

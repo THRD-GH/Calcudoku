@@ -111,7 +111,7 @@ export const TOOLS_DO: Record<keyof typeof TOOLS, string> = {
   next: 'Another one of the same belt on the same board. The one you leave is kept.',
 };
 
-export const ON_THE_BAR = 'In the bar at the top, a tap on the time hides it. The moon switches to night, and the sun back to day.';
+export const ON_THE_BAR = 'In the bar at the top, a tap on the time hides it. The moon switches to night, and the sun back to day. The three dots open Stats, Settings and this help.';
 
 // -------------------------------------------------------------------- the belts
 
@@ -148,6 +148,13 @@ export const PUZZLES = [
   'When a puzzle is solved, tap beside the box to look at the board. “Finished board” on the main page shows it again until you open another puzzle.',
   'The three bars on the main page open Stats: how many you have solved, and your best and average time for each belt on each board. Tap a belt there to see its puzzles, and a puzzle to play it again.',
   'The day streak is how many days in a row you have solved something.',
+];
+
+export const ON_YOUR_DEVICE = [
+  'Once you have opened the game, you can play it without a connection.',
+  'Your puzzles and times are in this browser and nowhere else. “Export data” in Settings saves them as a file. “Import data” reads such a file, here or on another device, and replaces what is there.',
+  'While a puzzle is open the screen stays on. You can switch that off in Settings.',
+  'A message tells you when there is a new version. The puzzle you are in is kept. “Check for updates” in Settings looks for one at once.',
 ];
 
 export const KEYBOARD = [

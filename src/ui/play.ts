@@ -9,15 +9,17 @@ import { displayPuzzleId } from '../core/types.ts';
 import type { Puzzle, PuzzleId } from '../core/types.ts';
 import { Game } from '../game/state.ts';
 import type { SavedGame } from '../game/state.ts';
+import { unfinishedGame } from '../game/storage.ts';
 import { el, formatTime } from '../kit/dom.ts';
 import { fireworks } from '../kit/fireworks.ts';
 import { findHint } from '../kit/hint.ts';
-import { backIcon, helpIcon, pauseIcon, playIcon } from '../kit/icons.ts';
+import { backIcon, moreIcon, pauseIcon, playIcon } from '../kit/icons.ts';
 import { keepClear } from '../kit/keep-clear.ts';
 import { digitKey } from '../kit/keys.ts';
 import { confirmDialog, openOverlay, overlaysOpen, toast } from '../kit/panels.ts';
 import { bindTap } from '../kit/taps.ts';
 import { themeToggle } from '../kit/theme.ts';
+import { keepScreenAwake } from '../kit/wakelock.ts';
 import { many, word } from '../kit/words.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS } from './belt.ts';
@@ -27,6 +29,7 @@ import type { DigitTap } from './double-tap.ts';
 import { cellName, hintText } from './hint-text.ts';
 import { holdLight } from './hold-light.ts';
 import { iconButton } from './icons.ts';
+import { openPuzzleMenu } from './puzzle-menu.ts';
 import { TOOLS } from './tools.ts';
 import type { Tool } from './tools.ts';
 
@@ -81,7 +84,8 @@ export class Play {
 
   /** It is on the screen, for the first time or once more. */
   open(): void {
-    this.seen(true);
+    this.seen(!document.hidden);
+    this.stayAwake();
     this.ticker = setInterval(() => this.tick(), 500);
   }
 
@@ -89,8 +93,9 @@ export class Play {
   close(): void {
     clearInterval(this.ticker);
     clearTimeout(this.winBox);
+    keepScreenAwake(false);
     this.game.pause();
-    this.app.keep(this.game);
+    this.app.keepTime(this.game);
   }
 
   private bar(): HTMLElement {
@@ -114,7 +119,7 @@ export class Play {
         {},
         this.clock,
         themeToggle(() => this.app.settings, (theme) => this.app.setTheme(theme)),
-        iconButton('How to play', helpIcon(), () => this.app.openHelp()),
+        iconButton('Puzzle menu', moreIcon(), () => openPuzzleMenu(this.app)),
       ),
     );
   }
@@ -318,6 +323,7 @@ export class Play {
     this.pauseKey.replaceChildren(on ? playIcon() : pauseIcon());
     if (on) this.game.pause();
     else this.game.start();
+    this.stayAwake();
     this.tick();
   }
 
@@ -343,6 +349,7 @@ export class Play {
     this.finished = true;
     this.game.pause();
     this.app.finish(this.game);
+    this.stayAwake();
     this.paint();
     this.tick();
     this.winBox = setTimeout(() => this.showWin(), WIN_BOX_MS);
@@ -433,5 +440,20 @@ export class Play {
     if (this.paused || this.finished) return;
     if (visible) this.game.start();
     else this.game.pause();
+  }
+
+  /** To a phone, a player who only thinks is not there, and it would go dark. */
+  stayAwake(): void {
+    keepScreenAwake(this.app.settings.keepAwake && !this.paused && !this.finished);
+  }
+
+  /** If the puzzle was played on in another tab, go on from there. */
+  takeIn(): void {
+    const stored = unfinishedGame(this.game.id);
+    if (!stored || this.finished || stored.savedAt === this.game.savedAt) return;
+    this.game.goOnFrom(stored);
+    this.board.spotlight([]);
+    this.paint();
+    this.tick();
   }
 }

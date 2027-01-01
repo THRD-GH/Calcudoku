@@ -5,8 +5,8 @@
  * Everything is read again each time it is needed: the game may be open in another tab,
  * and that one has its own things to write down.
  */
-import { MOST_PUZZLES, formatPuzzleId, isSize, parsePuzzleId } from '../core/types.ts';
-import type { Puzzle, PuzzleId, Size } from '../core/types.ts';
+import { MOST_PUZZLES, SIGNS, formatPuzzleId, isSize, parsePuzzleId } from '../core/types.ts';
+import type { Cage, Puzzle, PuzzleId, Sign, Size } from '../core/types.ts';
 import { daysWith } from '../kit/days.ts';
 import { read, write } from '../kit/stored.ts';
 import type { ThemeSettings } from '../kit/theme.ts';
@@ -35,10 +35,12 @@ export interface Settings extends ThemeSettings {
   size: Size;
   /** How many puzzles each belt has on each board, where the board has that many. */
   poolSize: number;
+  /** Whether the screen stays on while a puzzle is being played. */
+  keepAwake: boolean;
 }
 
 export function loadSettings(): Settings {
-  const first: Settings = { theme: 'day', darkTheme: 'night', size: 4, poolSize: POOL_SIZES[0] };
+  const first: Settings = { theme: 'day', darkTheme: 'night', size: 4, poolSize: POOL_SIZES[0], keepAwake: true };
   const settings = { ...first, ...read<Partial<Settings> | null>(KEY.settings, null) };
   if (!isSize(settings.size)) settings.size = first.size;
   if (!POOL_SIZES.includes(settings.poolSize)) settings.poolSize = first.poolSize;
@@ -67,15 +69,16 @@ export type History = Record<string, PuzzleRecord>;
 /** Nothing was counted in the first records. */
 const NOT_COUNTED = { hints: 0, checks: 0, allHints: 0, allChecks: 0 };
 
-/** What is stored can be damaged. A record without its time is left out, so that the others can still be added up. */
+/** What is stored can be damaged. A record that lacks a number is left out, so that the others can still be added up. */
 export function loadHistory(): History {
   const stored = Object.entries(read<Record<string, PuzzleRecord | null> | null>(KEY.history, null) ?? {});
-  const whole = stored.filter(([, record]) => [record?.bestMs, record?.bestAt].every(Number.isFinite));
-  return Object.fromEntries(whole.map(([key, record]) => [key, { ...NOT_COUNTED, ...record! }]));
+  const records = stored.map(([key, record]): [string, PuzzleRecord] => [key, { ...NOT_COUNTED, ...record! }]);
+  const isWhole = ({ bestMs, bestAt, hints, checks, allHints, allChecks }: PuzzleRecord): boolean => [bestMs, bestAt, hints, checks, allHints, allChecks].every(Number.isFinite);
+  return Object.fromEntries(records.filter(([, record]) => isWhole(record)));
 }
 
 /** The days on which a puzzle was solved, and how many of them there are in a row. */
-const { rememberDay, streak } = daysWith(KEY.days, () => Object.values(loadHistory()).map(({ bestAt }) => bestAt));
+const { loadDays, rememberDay, replaceDays, streak } = daysWith(KEY.days, () => Object.values(loadHistory()).map(({ bestAt }) => bestAt));
 export { streak };
 
 /** This puzzle was solved. The better of two times is kept, with the hints and checks it took. */
@@ -105,17 +108,34 @@ export interface UnfinishedGame extends SavedGame {
   id: PuzzleId;
   /** With the puzzle in it, nobody has to wait to go on with a game. */
   puzzle: Puzzle;
-  savedAt: number;
 }
 
 /** So many are kept. */
 export const MOST_UNFINISHED = 12;
 
-/** What is stored can be damaged. A game that is not all there must not stop the others from opening. */
+/** A whole number for each cell of the board. */
+const forEachCell = (numbers: unknown, size: Size, least: number, most: number): boolean =>
+  Array.isArray(numbers) && numbers.length === size ** 2 && numbers.every((n) => Number.isInteger(n) && n >= least && n <= most);
+
+/**
+ * What is stored can be damaged, and a backup is a file that anybody can edit. A game that
+ * could not be opened is left out, so that it does not get in the way of the others.
+ */
 function isWhole(game: Partial<UnfinishedGame> | null): boolean {
-  const { id, puzzle, values, marks } = game ?? {};
-  if (!id || !isSize(id.size) || !Array.isArray(puzzle?.cages)) return false;
-  return [puzzle.solution, values, marks].every((list) => Array.isArray(list) && list.length === id.size ** 2);
+  const { id, puzzle, values, marks, elapsedMs, savedAt, hints = 0, checks = 0 } = game ?? {};
+  if (!id || !parsePuzzleId(formatPuzzleId(id)) || puzzle?.size !== id.size || !Array.isArray(puzzle.cages)) return false;
+  const cages: (Partial<Cage> | null)[] = puzzle.cages;
+  const inCages = cages.flatMap((cage) => cage?.cells ?? []).sort((a, b) => a - b);
+  return (
+    [elapsedMs, savedAt, hints, checks].every(Number.isFinite) &&
+    forEachCell(puzzle.solution, id.size, 1, id.size) &&
+    forEachCell(values, id.size, 0, id.size) &&
+    forEachCell(marks, id.size, 0, 2 ** id.size - 1) &&
+    // Every cell in one cage, and every cage with what it has to make.
+    inCages.length === id.size ** 2 &&
+    inCages.every((cell, i) => cell === i) &&
+    cages.every((cage) => Array.isArray(cage?.cells) && cage.cells.length > 0 && SIGNS.includes(cage.sign as Sign) && Number.isInteger(cage.target))
+  );
 }
 
 /** The games that were left before they were solved, the latest first. */
@@ -128,11 +148,28 @@ export const unfinishedGame = (id: PuzzleId): UnfinishedGame | undefined => unfi
 
 const keepAll = (games: UnfinishedGame[]): boolean => write(KEY.save, Object.fromEntries(games.map((game) => [formatPuzzleId(game.id), game])));
 
-/** Keep a game as it is now. If there are too many the oldest has to go, and it is the one returned. */
-export function keepGame(game: Omit<UnfinishedGame, 'savedAt'>, now = Date.now()): UnfinishedGame | undefined {
-  const all = [{ ...game, savedAt: now }, ...unfinishedGames().filter(({ id }) => !samePuzzle(id, game.id))];
-  return keepAll(all.slice(0, MOST_UNFINISHED)) ? all[MOST_UNFINISHED] : undefined;
+/**
+ * Write down how a puzzle stands. One that was only looked at leaves nothing behind. If there
+ * are too many the oldest has to go, and it is the one returned.
+ */
+export function keepGame(game: Game, now = Date.now()): UnfinishedGame | undefined {
+  const { id, puzzle } = game;
+  if (game.untouched) {
+    dropGame(id);
+    game.savedAt = null;
+    return undefined;
+  }
+  const all: UnfinishedGame[] = [{ id, puzzle, ...game.toSave(now) }, ...unfinishedGames().filter((other) => !samePuzzle(other.id, id))];
+  if (!keepAll(all.slice(0, MOST_UNFINISHED))) return undefined;
+  game.savedAt = now;
+  return all[MOST_UNFINISHED];
 }
+
+/**
+ * Whether the stored copy of a game is the one it knows. If it is not, the puzzle was played
+ * on in another tab, or solved or thrown away.
+ */
+export const upToDate = (game: Game): boolean => (unfinishedGame(game.id)?.savedAt ?? null) === game.savedAt;
 
 /** It is solved, or thrown away. */
 export function dropGame(gone: PuzzleId): void {
@@ -168,4 +205,35 @@ export function numbersToPlay(pool: Pool, poolSize: number, onScreen?: PuzzleId)
   const unsolved = all.filter((number) => !history[formatPuzzleId({ ...pool, number })]);
   const fresh = unsolved.filter((number) => !begun.has(number));
   return [fresh, unsolved, all].find((numbers) => numbers.length > 0)!;
+}
+
+// ------------------------------------------------------------------- a backup
+
+/** Everything there is, for a file that the player keeps. It is built like those of the other DanDoku games. */
+export const makeBackup = () => ({
+  app: 'calcudoku',
+  version: 1,
+  exportedAt: new Date().toISOString(),
+  settings: loadSettings(),
+  history: loadHistory(),
+  days: loadDays(),
+  saves: unfinishedGames(),
+});
+
+/**
+ * Put what is in a backup in the place of what is here, and count it. Nothing is written
+ * before the file has turned out to be one that can be read.
+ */
+export function restoreBackup(data: unknown): { history: number; saves: number; damaged: number } {
+  const { version, settings, history, days, saves } = data as Partial<ReturnType<typeof makeBackup>>;
+  if (version !== 1) throw new Error('That backup is from another version of Calcudoku.');
+  if (!history || typeof history !== 'object' || Array.isArray(history)) throw new Error('That backup is damaged.');
+  const games = Array.isArray(saves) ? saves : [];
+  const whole = games.filter(isWhole);
+  if (settings) write(KEY.settings, settings);
+  write(KEY.history, history);
+  replaceDays(days);
+  keepAll(whole);
+  // Counted from what is there now, so that nothing is promised that the browser has not stored.
+  return { history: Object.keys(loadHistory()).length, saves: unfinishedGames().length, damaged: games.length - whole.length };
 }

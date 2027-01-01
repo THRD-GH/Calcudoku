@@ -448,6 +448,15 @@ p {
   letter-spacing: 0.06em;
 }
 
+/* Which build it is, at the foot of the page. */
+.menu-foot {
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 /* Back to what was left unfinished, the one thing on the page that stands out, and beside it the finished board. */
 .carry-on {
   display: flex;
@@ -537,7 +546,7 @@ p {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     /* The last row takes what the belts are higher than the rest. */
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: repeat(4, auto) 1fr;
     column-gap: 1.25rem;
     align-items: start;
   }
@@ -556,9 +565,15 @@ p {
     /* Level with the headline beside it. */
     padding-top: 0.75rem;
   }
+
+  /* Level with the end of the belts. */
+  .menu > .menu-foot {
+    grid-row: -2;
+    align-self: end;
+  }
 }
 
-@media (max-width: 39.99rem) and (max-height: 48.5rem), (max-height: 34rem) {
+@media (max-width: 39.99rem) and (max-height: 49.2rem), (max-height: 34rem) {
   .hero p:not(.kicker),
   .level-asks {
     display: none;
@@ -1216,6 +1231,76 @@ p {
   line-height: 1.3;
 }
 
+/* One that is a switch from end to end. */
+button.setting {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  text-align: left;
+}
+
+button.setting .label {
+  flex: 1 1 auto;
+}
+
+.switch {
+  flex: 0 0 auto;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: var(--panel);
+  border: 2px solid var(--line-strong);
+  border-radius: 2px;
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--line-strong);
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+
+.switch.on {
+  background: var(--line-strong);
+}
+
+.switch.on::after {
+  transform: translateX(20px);
+  background: var(--panel);
+}
+
+/* The menu of a puzzle: where each button leads, and a line about it. */
+.menu-list {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.3rem 0;
+}
+
+.menu-item {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--panel-2);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.menu-item span {
+  color: var(--dim);
+  font-size: 0.78rem;
+}
+
 .tabs {
   display: flex;
   gap: 0.35rem;
@@ -1537,4 +1622,11 @@ p {
   box-shadow: 4px 4px 0 var(--shadow);
   font-size: 13px;
   pointer-events: none;
+}
+
+/* The notice of a new version, on a small phone: its two buttons side by side, under the words. */
+@media (max-width: 22rem) {
+  .update-notice span {
+    flex-basis: 100%;
+  }
 }

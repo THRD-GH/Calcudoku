@@ -120,8 +120,8 @@ test('the name of a puzzle and the sums of a whole row are right', () => {
 });
 
 test('every line of it is made of whole sentences', () => {
-  const { RULES, MORE_RULES, ABOUT_EXAMPLE, WRITING, TOOLS_DO, ON_THE_BAR, ABOUT_BELTS, BELTS_ASK, PUZZLES, KEYBOARD } = help;
-  const lines = [RULES, MORE_RULES, ABOUT_EXAMPLE, STEPS.map(({ says }) => says), WRITING, Object.values(TOOLS_DO), ON_THE_BAR, ABOUT_BELTS, Object.values(BELTS_ASK), PUZZLES, KEYBOARD].flat();
+  const { RULES, MORE_RULES, ABOUT_EXAMPLE, WRITING, TOOLS_DO, ON_THE_BAR, ABOUT_BELTS, BELTS_ASK, PUZZLES, ON_YOUR_DEVICE, KEYBOARD } = help;
+  const lines = [RULES, MORE_RULES, ABOUT_EXAMPLE, STEPS.map(({ says }) => says), WRITING, Object.values(TOOLS_DO), ON_THE_BAR, ABOUT_BELTS, Object.values(BELTS_ASK), PUZZLES, ON_YOUR_DEVICE, KEYBOARD].flat();
   for (const line of lines) {
     assert.match(line, /^[A-Z−].*[^ .]\.$/, line);
     assert.doesNotMatch(line, / {2}| [.,]|undefined|NaN|Infinity|\u2014/, line);

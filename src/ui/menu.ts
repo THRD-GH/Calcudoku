@@ -1,7 +1,7 @@
 import { LEVELS, SIZES, SIZE_LABELS } from '../core/types.ts';
 import type { Level } from '../core/types.ts';
 import { puzzlesOn, solvedIn } from '../game/storage.ts';
-import { el } from '../kit/dom.ts';
+import { buildStamp, el } from '../kit/dom.ts';
 import { helpIcon, settingsIcon, statsIcon } from '../kit/icons.ts';
 import { themeToggle } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
@@ -38,6 +38,7 @@ export function buildMenu(app: AppContext): HTMLElement {
     sizePicker(app),
     el('section', { class: 'levels' }, el('h2', { text: 'Choose a belt' }), ...LEVELS.map((level) => levelRow(app, level))),
     carryOn(app),
+    el('footer', { class: 'menu-foot', text: buildStamp() }),
   );
 }
 

@@ -1,8 +1,8 @@
 import { MOST_PUZZLES, SIZE_LABELS } from '../core/types.ts';
-import { POOL_SIZES } from '../game/storage.ts';
+import { POOL_SIZES, makeBackup, restoreBackup } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
-import { choice, settingRow } from '../kit/settings.ts';
+import { choice, dataRow, settingRow, switchRow, updateRow } from '../kit/settings.ts';
 import { THEMES } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -22,6 +22,18 @@ export function openSettings(app: AppContext): void {
         choice(counts, () => settings.poolSize, (count) => app.setPoolSize(count)),
       ),
       settingRow('Theme', null, choice(THEMES, () => settings.theme, (theme) => app.setTheme(theme))),
+      switchRow('Keep the screen awake', 'While a puzzle is open.', () => settings.keepAwake, () => app.setKeepAwake(!settings.keepAwake)),
+      dataRow({
+        app: 'calcudoku',
+        name: 'Calcudoku',
+        make: makeBackup,
+        restore: restoreBackup,
+        restored: () => {
+          close();
+          app.beginAgain();
+        },
+      }),
+      updateRow(),
       el('div', { class: 'panel-footer' }, done),
     );
   });

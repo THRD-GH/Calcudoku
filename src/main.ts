@@ -1,3 +1,4 @@
+import './kit/updates.css';
 import './style.css';
 import { displayPuzzleId } from './core/types.ts';
 import type { Puzzle, PuzzleId } from './core/types.ts';
@@ -11,15 +12,18 @@ import {
   recordFinish,
   saveSettings,
   unfinishedGame,
+  upToDate,
 } from './game/storage.ts';
 import type { Pool, UnfinishedGame } from './game/storage.ts';
 import { backWith } from './kit/back.ts';
-import { clear, el, setThemeColour } from './kit/dom.ts';
+import { clear, el } from './kit/dom.ts';
+import { showTheme, start } from './kit/page.ts';
 import { toast } from './kit/panels.ts';
 import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { screenChanged } from './kit/taps.ts';
 import { paintThemeToggles } from './kit/theme.ts';
 import { sayRemoved } from './kit/unfinished.ts';
+import { registerServiceWorker } from './kit/updates.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openHelp } from './ui/help.ts';
 import { buildMenu } from './ui/menu.ts';
@@ -32,12 +36,16 @@ const root = document.getElementById('app')!;
 let play: Play | null = null;
 /** The puzzle that was solved last. Until another one is opened, its board can be looked at again. */
 let solved: Play | null = null;
+/** The puzzle that Stats was opened from. Back leads to it again. */
+let behind: Play | null = null;
 /** Whether the main page is up. */
 let onMenu = true;
 
-function showTheme(): void {
-  document.documentElement.dataset.theme = settings.theme;
-  setThemeColour(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+function wearTheme(): void {
+  const { theme } = settings;
+  // Its colour for the bars of the browser is in the stylesheet, and can be read once the page wears it.
+  document.documentElement.dataset.theme = theme;
+  showTheme(theme, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
   paintThemeToggles(settings);
 }
 
@@ -50,10 +58,11 @@ function show(page: HTMLElement): void {
   settleBack();
 }
 
-/** A page without a puzzle on it. Nothing has to be made for anybody then. */
-function showAway(build: (app: AppContext) => HTMLElement): void {
+/** A page without a puzzle on it. Nothing has to be made for anybody then. `back` is the puzzle it was opened from. */
+function showAway(build: (app: AppContext) => HTMLElement, back: Play | null = null): void {
   leave();
   callOff();
+  behind = back;
   onMenu = build === buildMenu;
   show(build(app));
 }
@@ -70,6 +79,7 @@ function leave(): number {
   play?.close();
   if (play) solved = play.finished ? play : null;
   play = null;
+  behind = null;
   return ++turn;
 }
 
@@ -104,6 +114,12 @@ function showPlay(page: Play): void {
   page.open();
 }
 
+/** A board that was up before, as it was left. */
+function showAgain(board: Play | null): void {
+  leave();
+  if (board) showPlay(board);
+}
+
 function begin(id: PuzzleId, puzzle: Puzzle, saved?: UnfinishedGame): void {
   showPlay(new Play(app, id, puzzle, saved ?? null));
   next.set(poolKey(id), nextOf(id));
@@ -134,7 +150,7 @@ const app: AppContext = {
     settings.theme = theme;
     if (theme !== 'day') settings.darkTheme = theme;
     saveSettings(settings);
-    showTheme();
+    wearTheme();
   },
   setPoolSize(count) {
     settings.poolSize = count;
@@ -142,8 +158,23 @@ const app: AppContext = {
     // It says on every belt how many are left.
     if (onMenu) app.goMenu();
   },
+  setKeepAwake(on) {
+    settings.keepAwake = on;
+    saveSettings(settings);
+    play?.stayAwake();
+  },
   goMenu: () => showAway(buildMenu),
-  goStats: () => showAway(buildStats),
+  goStats: () => showAway(buildStats, play),
+  get fromPuzzle() {
+    return behind !== null;
+  },
+  goBack() {
+    const board = behind;
+    if (!board) return app.goMenu();
+    // Its game can have been thrown away in Stats, or played on in another tab.
+    if (board.finished || upToDate(board.game)) showAgain(board);
+    else app.play(board.game.id);
+  },
   openHelp,
   openSettings: () => openSettings(app),
   playNew(pool) {
@@ -155,33 +186,58 @@ const app: AppContext = {
   get finishedBoard() {
     return solved?.game.id ?? null;
   },
-  showFinished() {
-    const board = solved;
-    leave();
-    if (board) showPlay(board);
-  },
+  showFinished: () => showAgain(solved),
   keep(game) {
     if (game.solved) return;
-    // A puzzle that was only looked at leaves nothing behind.
-    if (game.untouched) return dropGame(game.id);
-    const gone = keepGame({ id: game.id, puzzle: game.puzzle, ...game.toSave() });
+    const gone = keepGame(game);
     if (gone) sayRemoved([displayPuzzleId(gone.id)], MOST_UNFINISHED);
+  },
+  keepTime(game) {
+    if (upToDate(game)) app.keep(game);
   },
   finish(game) {
     recordFinish(game);
     dropGame(game.id);
   },
+  beginAgain() {
+    Object.assign(settings, loadSettings());
+    wearTheme();
+    app.goMenu();
+  },
 };
 
-const settleBack = backWith({ pages: () => (onMenu ? 0 : 1), leave: () => app.goMenu() });
+const settleBack = backWith({ pages: () => (onMenu ? 0 : behind ? 2 : 1), leave: () => app.goBack() });
 document.addEventListener('keydown', (e) => play?.onKey(e));
-document.addEventListener('visibilitychange', () => {
-  play?.seen(!document.hidden);
-  if (play && document.hidden) app.keep(play.game);
+
+// --------------------------------------------- other tabs, and a page that is away
+
+/** Something was stored in another tab, or this page has been away. The main page says what is solved and what is unfinished. */
+function catchUp(): void {
+  play?.takeIn();
+  if (!onMenu) return;
+  const fresh = buildMenu(app);
+  if (!root.firstElementChild?.isEqualNode(fresh)) root.replaceChildren(fresh);
+}
+
+/** The page is out of sight, or there again. */
+function seen(visible: boolean): void {
+  if (visible) catchUp();
+  play?.seen(visible);
+  if (play && !visible) app.keepTime(play.game);
+}
+
+addEventListener('storage', catchUp);
+document.addEventListener('visibilitychange', () => seen(!document.hidden));
+// A browser can put the whole page away and bring it back, and not all of them call that hidden.
+addEventListener('pagehide', () => seen(false));
+addEventListener('pageshow', ({ persisted }) => {
+  if (persisted) seen(true);
 });
-addEventListener('pagehide', () => play && app.keep(play.game));
 
 whenNotStored((words) => toast(words, 5000));
 askToKeep();
-showTheme();
-app.goMenu();
+start(() => {
+  wearTheme();
+  app.goMenu();
+});
+registerServiceWorker({ later: 'btn', reload: 'btn primary' });

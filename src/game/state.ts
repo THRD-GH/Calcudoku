@@ -13,6 +13,7 @@ export interface SavedGame extends Position {
   /** Not in games that were kept before there were hints. */
   hints?: number;
   checks?: number;
+  savedAt: number;
 }
 
 /** How many steps can be taken back. */
@@ -27,22 +28,40 @@ export class Game {
   /** Cells that Check has found wrong, until something is changed in them. */
   flagged = new Set<number>();
   /** How many hints were filled in, and how often Check was used. */
-  hints: number;
-  checks: number;
+  hints = 0;
+  checks = 0;
+  /** When the stored copy was written that this game goes on from, or has written itself. Null if there is none. */
+  savedAt: number | null = null;
 
   private past: Position[] = [];
   private future: Position[] = [];
-  private elapsedMs: number;
+  private elapsedMs = 0;
   private runningSince: number | null = null;
 
   constructor(id: PuzzleId, puzzle: Puzzle, saved: SavedGame | null = null) {
     this.id = id;
     this.puzzle = puzzle;
-    this.values = saved?.values.slice() ?? puzzle.solution.map(() => 0);
-    this.marks = saved?.marks.slice() ?? puzzle.solution.map(() => 0);
-    this.elapsedMs = saved?.elapsedMs ?? 0;
-    this.hints = saved?.hints ?? 0;
-    this.checks = saved?.checks ?? 0;
+    this.values = puzzle.solution.map(() => 0);
+    this.marks = puzzle.solution.map(() => 0);
+    if (saved) this.goOnFrom(saved);
+  }
+
+  /**
+   * Go on from a stored copy. The game can be open already, and have been played in another
+   * tab since. If nothing but the time has changed there, the same steps can be taken back.
+   */
+  goOnFrom({ values, marks, elapsedMs, hints = 0, checks = 0, savedAt }: SavedGame): void {
+    this.elapsedMs = elapsedMs;
+    if (this.runningSince !== null) this.runningSince = Date.now();
+    this.hints = hints;
+    this.checks = checks;
+    this.savedAt = savedAt;
+    if (`${values}|${marks}` === `${this.values}|${this.marks}`) return;
+    this.values = values.slice();
+    this.marks = marks.slice();
+    this.flagged.clear();
+    this.past = [];
+    this.future = [];
   }
 
   // ------------------------------------------------------------------- entries
@@ -171,7 +190,7 @@ export class Game {
     return this.elapsedMs + (this.runningSince === null ? 0 : Date.now() - this.runningSince);
   }
 
-  toSave(): SavedGame {
-    return { values: this.values, marks: this.marks, elapsedMs: this.time, hints: this.hints, checks: this.checks };
+  toSave(now = Date.now()): SavedGame {
+    return { values: this.values, marks: this.marks, elapsedMs: this.time, hints: this.hints, checks: this.checks, savedAt: now };
   }
 }

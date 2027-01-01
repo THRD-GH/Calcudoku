@@ -4,10 +4,13 @@ A number puzzle for [DanDoku](https://dandoku.com). Every row and every column
 holds each digit once, and the digits of each cage make its number with its sign:
 12× in two cells of a 6×6 board is 2 and 6, or 3 and 4.
 
-It is being built. What there is so far: the puzzles, a main page to choose them
-from, the page to play them on, hints, help, stats, and the way back to a game that was
-left unfinished. Still missing are most of the settings and playing offline.
-`npm install`, then `npm run dev`.
+Play it at [dandoku.com/calcudoku](https://dandoku.com/calcudoku/). To work on it:
+`npm install`, then `npm run dev`. Still to come are more settings, such as marking a wrong
+digit as soon as it is entered.
+
+What the DanDoku games have in common comes from
+[dandoku-kit](https://github.com/THRD-GH/dandoku-kit). The files in `src/kit` and `tools/kit`
+are copies of one release of it, and are not changed here.
 
 ## The boards
 
@@ -51,7 +54,7 @@ no hint.
 
 ## Help
 
-"How to play" is behind the question mark, on the main page and on the page of a puzzle:
+"How to play" is behind the question mark on the main page, and in the menu of a puzzle:
 the rules, a puzzle worked through in three pictures, and what the keys and the belts are.
 
 Its words are in [src/ui/help-text.ts](src/ui/help-text.ts). The example is a real puzzle,
@@ -61,13 +64,27 @@ a puzzle alike.
 
 ## Stats
 
-Behind the three bars on the main page: how many puzzles were solved on all boards, and
-for each belt on each board how many, the best time and the average. A belt opens to show
-its puzzles, and any of them can be played again.
+Behind the three bars on the main page, and in the menu of a puzzle: how many puzzles were
+solved on all boards, and for each belt on each board how many, the best time and the
+average. A belt opens to show its puzzles, and any of them can be played again.
 
 Of two times for a puzzle the better one is kept, with the hints and checks it took. The
 hints and checks of every time it was solved are added up as well. All of this stays on the
 player's device. The sums are in [src/game/stats.ts](src/game/stats.ts).
+
+## On the player's device
+
+Once it has been opened, the game needs no connection. The build writes `sw.js`, and that
+keeps all its files on the device. When there is a new version a notice offers to load it,
+and "Check for updates" in Settings asks for it at once.
+
+Settings, times and unfinished games are in the browser's storage, under `kc:v1:`. "Your
+data" in Settings saves all of it as a file and reads such a file again. A damaged game in
+there is left out, and the rest is taken.
+
+A puzzle can be open in two tabs. A game knows when its stored copy was written, and if
+there is a later one, it goes on from that and does not write over it. All of this is in
+[src/game/storage.ts](src/game/storage.ts).
 
 ## How a puzzle is made
 
@@ -93,8 +110,12 @@ different digits.
 |---|---|
 | `npm test` | The tests. They count solutions with a second solver that shares no code with the first. |
 | `npm run verify` | Makes the first 100 puzzles of each belt on each board and checks them: one solution, the right belt, and none of them twice, not even turned or mirrored. `npm run verify 500` takes a few minutes. |
+| `npm run icons` | Draws the app icons again, after a change to [tools/make-icons.ts](tools/make-icons.ts). |
 
-Once the game is out, nothing in `src/core` may change which puzzle a number makes:
-people will have solved them and passed their numbers on. One of the tests watches that.
+After every push GitHub runs the tests, builds the game and plays it in Chrome, with the
+script that all DanDoku games share. dandoku.com takes only what has passed.
+
+Nothing in `src/core` may change which puzzle a number makes. People have solved them, have
+them half done, and pass their numbers on. One of the tests watches that.
 
 MIT licensed.

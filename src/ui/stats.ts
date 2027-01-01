@@ -98,15 +98,16 @@ export function buildStats(app: AppContext): HTMLElement {
   boards.setAttribute('aria-label', 'Board');
   oneBoard.append(boards, table);
 
-  const back = el('button', { class: 'btn', type: 'button' }, 'Back to the menu');
-  back.addEventListener('click', () => app.goMenu());
+  const out = app.fromPuzzle ? 'Back to the puzzle' : 'Back to the menu';
+  const back = el('button', { class: 'btn', type: 'button' }, out);
+  back.addEventListener('click', () => app.goBack());
 
   drawSolved();
   drawUnfinished();
   return el(
     'div',
     { class: 'stats' },
-    el('header', { class: 'titlebar' }, iconButton('Back to the menu', backIcon(), () => app.goMenu()), el('h1', { class: 'id', text: 'Stats' })),
+    el('header', { class: 'titlebar' }, iconButton(out, backIcon(), () => app.goBack()), el('h1', { class: 'id', text: 'Stats' })),
     el('section', {}, el('h2', { text: 'All boards' }), everything),
     oneBoard,
     el('section', {}, el('h2', { text: 'Unfinished games' }), unfinished),

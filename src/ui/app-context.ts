@@ -11,8 +11,14 @@ export interface AppContext {
   setTheme(theme: Theme): void;
   /** How many puzzles each belt has. */
   setPoolSize(count: number): void;
+  /** Whether the screen stays on while a puzzle is open. */
+  setKeepAwake(on: boolean): void;
   goMenu(): void;
+  /** The stats. From a puzzle, Back leads to that puzzle again. */
   goStats(): void;
+  readonly fromPuzzle: boolean;
+  /** To the page before this one. */
+  goBack(): void;
   openHelp(): void;
   openSettings(): void;
   /** A new puzzle of this belt on this board, whichever number comes up. */
@@ -23,8 +29,12 @@ export interface AppContext {
   readonly finishedBoard: PuzzleId | null;
   /** Its board again, to be looked at. */
   showFinished(): void;
-  /** Write down how a puzzle stands. */
+  /** Something has changed in a puzzle: write down how it stands. */
   keep(game: Game): void;
+  /** Only time has passed. A game that was played on in another tab is left as it is there. */
+  keepTime(game: Game): void;
   /** It is solved. */
   finish(game: Game): void;
+  /** What is stored has come from a backup. */
+  beginAgain(): void;
 }
