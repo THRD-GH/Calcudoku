@@ -2,8 +2,8 @@ import { el } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
 import type { AppContext } from './app-context.ts';
 
-/** What there is on the main page, for somebody in the middle of a puzzle. */
-export function openPuzzleMenu(app: AppContext): void {
+/** A new puzzle, and what there is on the main page, for somebody in the middle of one. */
+export function openPuzzleMenu(app: AppContext, newPuzzle: () => void): void {
   openOverlay((close) => {
     const item = (name: string, about: string, open: () => void): HTMLElement => {
       const node = el('button', { class: 'menu-item', type: 'button' }, el('b', {}, name), el('span', {}, about));
@@ -22,8 +22,9 @@ export function openPuzzleMenu(app: AppContext): void {
       el(
         'div',
         { class: 'menu-list' },
+        item('New puzzle', 'Another one of the same belt and board', newPuzzle),
         item('Stats', 'Your times, then back to this puzzle', () => app.goStats()),
-        item('Settings', 'Theme, screen, backup and new versions', () => app.openSettings()),
+        item('Settings', 'Theme, screen, keys to hold and backup', () => app.openSettings()),
         item('How to play', 'The rules and what the keys do', () => app.openHelp()),
       ),
       el('div', { class: 'panel-footer' }, done),

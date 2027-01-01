@@ -1,29 +1,34 @@
+import type { HoldSettings } from '../game/storage.ts';
 import { checkIcon, eraseIcon, hintIcon, marksIcon, pauseIcon, redoIcon, undoIcon } from '../kit/icons.ts';
-import { nextIcon, restartIcon } from './icons.ts';
+import { restartIcon } from './icons.ts';
 
 export interface Tool {
   name: string;
   /** Each group has a colour, which says what a key does before its drawing is read. */
-  group: 'edit' | 'aid' | 'session';
+  group: 'aid' | 'edit' | 'session';
   drawing: () => SVGSVGElement;
-  /** It goes off only when it is held. */
-  hold: boolean;
+  /** The setting that says whether it has to be held. Without one a tap is always enough. */
+  hold?: keyof HoldSettings;
 }
 
-const tool = (name: string, group: Tool['group'], drawing: () => SVGSVGElement, hold = false): Tool => ({ name, group, drawing, hold });
+const tool = (name: string, group: Tool['group'], drawing: () => SVGSVGElement, hold?: Tool['hold']): Tool => ({ name, group, drawing, hold });
 
 /**
- * The tools beside the numbers, row by row. They have the places they have in Kakuro. New
- * puzzle and Restart stand where it has its table and its zoom, which this game does not need.
+ * The tools beside the numbers, three to a row, and a row for each group: what helps to solve,
+ * what changes the board, and what is about the puzzle as a whole.
  */
 export const TOOLS = {
-  next: tool('New puzzle', 'session', nextIcon),
-  marks: tool('Marks', 'aid', marksIcon, true),
-  check: tool('Check', 'aid', checkIcon, true),
-  restart: tool('Restart', 'session', restartIcon),
-  hint: tool('Hint', 'aid', hintIcon),
+  marks: tool('Marks', 'aid', marksIcon, 'marksNeedsHold'),
+  check: tool('Check', 'aid', checkIcon, 'checkNeedsHold'),
+  hint: tool('Hint', 'aid', hintIcon, 'hintNeedsHold'),
+  undo: tool('Undo', 'edit', undoIcon, 'undoNeedsHold'),
+  redo: tool('Redo', 'edit', redoIcon, 'undoNeedsHold'),
+  clear: tool('Clear', 'edit', eraseIcon, 'clearNeedsHold'),
   pause: tool('Pause', 'session', pauseIcon),
-  undo: tool('Undo', 'edit', undoIcon),
-  redo: tool('Redo', 'edit', redoIcon),
-  clear: tool('Clear', 'edit', eraseIcon, true),
+  restart: tool('Restart', 'session', restartIcon),
 };
+
+export const needsHold = ({ hold }: Tool, settings: HoldSettings): boolean => hold !== undefined && settings[hold];
+
+/** Its name in words, and whether it has to be held. */
+export const fullName = (tool: Tool, settings: HoldSettings): string => (needsHold(tool, settings) ? `${tool.name} (hold)` : tool.name);

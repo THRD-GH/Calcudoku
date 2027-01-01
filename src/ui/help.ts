@@ -1,4 +1,5 @@
 import { LEVELS } from '../core/types.ts';
+import type { HoldSettings } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
 import { openOverlay } from '../kit/panels.ts';
 import { BELTS, belt } from './belt.ts';
@@ -6,6 +7,7 @@ import { Board } from './board.ts';
 import {
   ABOUT_BELTS,
   ABOUT_EXAMPLE,
+  ABOUT_HOLDS,
   BELTS_ASK,
   CAGES,
   EXAMPLE,
@@ -22,10 +24,10 @@ import {
   positionOf,
 } from './help-text.ts';
 import type { Picture } from './help-text.ts';
-import { TOOLS } from './tools.ts';
+import { TOOLS, fullName } from './tools.ts';
 
 /** How to play, with an example, and what everything does. The words are in help-text.ts. */
-export function openHelp(): void {
+export function openHelp(settings: HoldSettings): void {
   openOverlay((close) => {
     const done = el('button', { class: 'btn primary', type: 'button' }, 'Close');
     done.addEventListener('click', close);
@@ -42,7 +44,8 @@ export function openHelp(): void {
       el('h3', {}, 'Writing digits'),
       points(WRITING),
       el('h3', {}, 'The keys'),
-      ...tools(),
+      el('p', {}, ABOUT_HOLDS),
+      ...tools(settings),
       el('p', {}, ON_THE_BAR),
       el('h3', {}, 'The belts'),
       el('p', {}, ABOUT_BELTS),
@@ -64,10 +67,10 @@ const points = (lines: readonly string[]): HTMLElement => el('ul', {}, ...lines.
 /** A drawing, and beside it what it stands for. */
 const row = (drawing: Element, name: string, words: string): HTMLElement => el('div', { class: 'help-row' }, drawing, el('p', {}, el('b', {}, name), words));
 
-const tools = (): HTMLElement[] =>
+const tools = (settings: HoldSettings): HTMLElement[] =>
   Object.entries(TOOLS_DO).map(([key, words]) => {
-    const { name, group, drawing, hold } = TOOLS[key as keyof typeof TOOLS];
-    return row(el('span', { class: `key ${group}` }, drawing()), hold ? `${name} (hold)` : name, words);
+    const tool = TOOLS[key as keyof typeof TOOLS];
+    return row(el('span', { class: `key ${tool.group}` }, tool.drawing()), fullName(tool, settings), words);
   });
 
 /** One cage by itself. */

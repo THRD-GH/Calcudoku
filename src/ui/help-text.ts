@@ -98,7 +98,9 @@ export const WRITING = [
   'Hold a digit, or tap it twice quickly, to write the answer at once. That also takes it out of the marks in its row and column.',
 ];
 
-/** In the order of the help: what helps to solve, what changes a cell, and what is about the puzzle as a whole. */
+export const ABOUT_HOLDS = 'A key with “hold” beside its name has to be held, so that a stray tap does nothing. In Settings you choose which keys these are.';
+
+/** In the order of the keys. */
 export const TOOLS_DO: Record<keyof typeof TOOLS, string> = {
   marks: 'Writes into the empty cells every digit that can still go there. What you have crossed out stays out.',
   check: 'Underlines the digits that are wrong. Checks are counted.',
@@ -108,10 +110,9 @@ export const TOOLS_DO: Record<keyof typeof TOOLS, string> = {
   clear: 'Empties the cell.',
   pause: 'Stops the time and hides the board.',
   restart: 'Empties the board and sets the time back to zero. It asks first.',
-  next: 'Another one of the same belt on the same board. The one you leave is kept.',
 };
 
-export const ON_THE_BAR = 'In the bar at the top, a tap on the time hides it. The moon switches to night, and the sun back to day. The three dots open Stats, Settings and this help.';
+export const ON_THE_BAR = 'In the bar at the top, a tap on the time hides it. The moon switches to night, and the sun back to day. The three dots lead to a new puzzle, Stats, Settings and this help.';
 
 // -------------------------------------------------------------------- the belts
 
@@ -159,6 +160,7 @@ export const ON_YOUR_DEVICE = [
 
 export const KEYBOARD = [
   'The arrow keys move. A digit is written as with a tap, and with Shift it is the answer at once.',
-  'Backspace, Delete or 0 empties the cell. M writes the marks, H gives a hint, and Shift+C checks.',
+  'Backspace, Delete or 0 empties the cell. M writes the marks, H gives a hint and C checks.',
+  'If Hint or Check has to be held, press Shift with its letter.',
   'Z or U takes back, Y or Shift+Z brings back. Escape closes a panel.',
 ];

@@ -30,7 +30,7 @@ import { cellName, hintText } from './hint-text.ts';
 import { holdLight } from './hold-light.ts';
 import { iconButton } from './icons.ts';
 import { openPuzzleMenu } from './puzzle-menu.ts';
-import { TOOLS } from './tools.ts';
+import { TOOLS, fullName, needsHold } from './tools.ts';
 import type { Tool } from './tools.ts';
 
 /**
@@ -46,6 +46,8 @@ export class Play {
   private readonly board: Board;
   private readonly keys: HTMLElement;
   private readonly clock = el('button', { class: 'clock', type: 'button', 'aria-label': 'Time' });
+  /** The tools that can be set to want a hold. */
+  private readonly guarded: [HTMLButtonElement, Tool][] = [];
   private readonly undoKey = this.key(TOOLS.undo, () => this.move(this.game.undo()));
   private readonly redoKey = this.key(TOOLS.redo, () => this.move(this.game.redo()));
   private readonly pauseKey = this.key(TOOLS.pause, () => this.setPaused(!this.paused));
@@ -84,6 +86,7 @@ export class Play {
 
   /** It is on the screen, for the first time or once more. */
   open(): void {
+    this.nameKeys();
     this.seen(!document.hidden);
     this.stayAwake();
     this.ticker = setInterval(() => this.tick(), 500);
@@ -119,7 +122,7 @@ export class Play {
         {},
         this.clock,
         themeToggle(() => this.app.settings, (theme) => this.app.setTheme(theme)),
-        iconButton('Puzzle menu', moreIcon(), () => openPuzzleMenu(this.app)),
+        iconButton('Puzzle menu', moreIcon(), () => openPuzzleMenu(this.app, () => this.next())),
       ),
     );
   }
@@ -127,43 +130,38 @@ export class Play {
   // ----------------------------------------------------------------------- keys
 
   /**
-   * One of the tools. It goes off on a tap, or only when it is held. What it does to the
-   * board it cannot do while the board is hidden or full. The others always work.
+   * One of the tools. It goes off on a tap, or only when it is held, as the player has set it.
+   * What it does to the board it cannot do while the board is hidden or full. The others
+   * always work.
    */
-  private key({ name, group, drawing, hold }: Tool, act: () => void): HTMLButtonElement {
-    const key = el('button', { class: `key ${group}`, type: 'button', 'aria-label': name, title: hold ? `${name} (hold)` : name }, drawing());
+  private key(tool: Tool, act: () => void): HTMLButtonElement {
+    const { name, group, drawing } = tool;
+    const key = el('button', { class: `key ${group}`, type: 'button', 'aria-label': name, title: name }, drawing());
     if (group === 'session') {
       key.addEventListener('click', act);
       return key;
     }
-    const press = (): void => {
-      if (!this.paused && !this.finished) act();
+    this.guarded.push([key, tool]);
+    const light = holdLight(key);
+    const press = (held: boolean): void => {
+      light();
+      if (this.paused || this.finished || key.disabled) return;
+      if (held || !needsHold(tool, this.app.settings)) act();
+      else toast(`Hold ${name} to use it.`);
     };
     // Between two digits a finger is in a hurry, and slides as it lifts: hence `quick`.
-    const quick = group === 'edit';
-    if (!hold) {
-      bindTap(key, { onTap: press, quick });
-      return key;
-    }
-    const light = holdLight(key);
-    bindTap(key, {
-      onLong: () => {
-        light();
-        press();
-      },
-      onTap: () => {
-        light();
-        if (!this.finished) toast(`Hold ${name} to use it.`);
-      },
-      doubleTap: false,
-      quick,
-    });
+    bindTap(key, { onTap: () => press(false), onLong: () => press(true), doubleTap: false, quick: group === 'edit' });
     return key;
+  }
+
+  /** Each key says whether it has to be held. */
+  nameKeys(): void {
+    for (const [key, tool] of this.guarded) key.title = fullName(tool, this.app.settings);
   }
 
   private controls(): HTMLElement {
     const { size } = this.game.puzzle;
-    const numbers = el('div', { class: 'keypad', 'data-count': size });
+    const numbers = el('div', { class: 'keypad' });
     for (let digit = 1; digit <= size; digit++) {
       numbers.append(el('button', { class: 'key digit', type: 'button', 'data-digit': digit, text: String(digit) }));
     }
@@ -184,15 +182,14 @@ export class Play {
     );
 
     const keys: Record<keyof typeof TOOLS, HTMLButtonElement> = {
-      next: this.key(TOOLS.next, () => this.next()),
       marks: this.key(TOOLS.marks, () => this.fillMarks()),
       check: this.key(TOOLS.check, () => this.check()),
-      restart: this.key(TOOLS.restart, () => this.restart()),
       hint: this.key(TOOLS.hint, () => this.hint()),
-      pause: this.pauseKey,
       undo: this.undoKey,
       redo: this.redoKey,
       clear: this.key(TOOLS.clear, () => this.erase()),
+      pause: this.pauseKey,
+      restart: this.key(TOOLS.restart, () => this.restart()),
     };
     return el('div', { class: 'controls' }, numbers, el('div', { class: 'tools' }, ...Object.values(keys)));
   }
@@ -328,8 +325,10 @@ export class Play {
   }
 
   private next(): void {
-    // What is on the board is kept, so leaving it asks nothing.
-    this.app.playNew(this.game.id);
+    const leave = (): void => this.app.playNew(this.game.id);
+    const kept = this.game.untouched ? '' : ' You can go on with this one later.';
+    if (this.finished) leave();
+    else confirmDialog(`Leave this puzzle and start a new one?${kept}`, leave, 'New puzzle');
   }
 
   private restart(): void {
@@ -341,8 +340,7 @@ export class Play {
       this.app.keep(this.game);
       this.select(0);
     };
-    if (this.game.untouched) again();
-    else confirmDialog('Clear the board and start this puzzle again?', again, 'Restart');
+    confirmDialog('Clear the board and start this puzzle again?', again, 'Restart');
   }
 
   private win(): void {
@@ -412,6 +410,13 @@ export class Play {
       const col = (this.selected % size) + right;
       if (row >= 0 && row < size && col >= 0 && col < size) this.select(row * size + col);
     };
+    // These two are counted, so they go off once however long the key is down. A letter cannot
+    // be held like a button, and Shift is what it has instead.
+    const counted = (tool: Tool, act: () => void): void => {
+      if (e.repeat) return;
+      if (e.shiftKey || !needsHold(tool, this.app.settings)) act();
+      else toast(`${tool.name} needs Shift+${key.toUpperCase()}.`);
+    };
     const does: Record<string, () => void> = {
       ArrowUp: () => step(-1, 0),
       ArrowDown: () => step(1, 0),
@@ -424,10 +429,8 @@ export class Play {
       u: () => this.move(e.shiftKey ? this.game.redo() : this.game.undo()),
       y: () => this.move(this.game.redo()),
       m: () => this.fillMarks(),
-      // These two are counted, so they go off once however long the key is down. A key cannot
-      // be held like a button, and Shift is what it has instead.
-      h: () => void (e.repeat || this.hint()),
-      c: () => void (e.repeat || (e.shiftKey ? this.check() : toast('Check needs Shift+C.'))),
+      h: () => counted(TOOLS.hint, () => this.hint()),
+      c: () => counted(TOOLS.check, () => this.check()),
     };
     const act: (() => void) | undefined = does[key];
     if (!act) return;

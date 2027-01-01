@@ -63,6 +63,16 @@ test('settings start with 500 puzzles for each belt, and come back as they were 
   assert.equal(loadSettings().poolSize, 500);
 });
 
+test('Marks, Check and Clear have to be held at first, as in the other games, and each can be changed', () => {
+  const held = (): string[] => Object.entries(loadSettings()).flatMap(([name, on]) => (on === true && name.endsWith('NeedsHold') ? [name.slice(0, -9)] : []));
+  assert.deepEqual(held(), ['marks', 'check', 'clear']);
+  // Kept by a version that had no such choice.
+  kept.set('kc:v1:settings', '{"theme":"night","darkTheme":"night","size":6,"poolSize":500,"keepAwake":true}');
+  assert.deepEqual(held().sort(), ['check', 'clear', 'marks']);
+  saveSettings({ ...loadSettings(), checkNeedsHold: false, hintNeedsHold: true });
+  assert.deepEqual(held().sort(), ['clear', 'hint', 'marks']);
+});
+
 test('the better time of a puzzle is kept with its hints and checks, and those of every time are added up', () => {
   solve(id(3), 60_000, { at: 1, hints: 2 });
   solve(id(3), 90_000, { at: 2, hints: 1, checks: 3 });

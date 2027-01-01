@@ -30,7 +30,16 @@ const samePuzzle = (a: PuzzleId, b: PuzzleId): boolean => samePool(a, b) && a.nu
 /** Every number makes a puzzle, so a belt has as many as the player asks for. It starts with the first of these. */
 export const POOL_SIZES = [500, 1000, 2500, 5000];
 
-export interface Settings extends ThemeSettings {
+/** The tools that go off only when they are held, so that a stray tap does nothing. Undo speaks for Redo as well. */
+export interface HoldSettings {
+  marksNeedsHold: boolean;
+  checkNeedsHold: boolean;
+  hintNeedsHold: boolean;
+  undoNeedsHold: boolean;
+  clearNeedsHold: boolean;
+}
+
+export interface Settings extends ThemeSettings, HoldSettings {
   /** The board that is chosen on the main page. */
   size: Size;
   /** How many puzzles each belt has on each board, where the board has that many. */
@@ -40,7 +49,18 @@ export interface Settings extends ThemeSettings {
 }
 
 export function loadSettings(): Settings {
-  const first: Settings = { theme: 'day', darkTheme: 'night', size: 4, poolSize: POOL_SIZES[0], keepAwake: true };
+  const first: Settings = {
+    theme: 'day',
+    darkTheme: 'night',
+    size: 4,
+    poolSize: POOL_SIZES[0],
+    keepAwake: true,
+    marksNeedsHold: true,
+    checkNeedsHold: true,
+    hintNeedsHold: false,
+    undoNeedsHold: false,
+    clearNeedsHold: true,
+  };
   const settings = { ...first, ...read<Partial<Settings> | null>(KEY.settings, null) };
   if (!isSize(settings.size)) settings.size = first.size;
   if (!POOL_SIZES.includes(settings.poolSize)) settings.poolSize = first.poolSize;

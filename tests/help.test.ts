@@ -10,6 +10,7 @@ import { digitsOf, linesOf } from '../src/core/lines.ts';
 import { SIZES, displayPuzzleId } from '../src/core/types.ts';
 import type { Cage } from '../src/core/types.ts';
 import * as help from '../src/ui/help-text.ts';
+import { TOOLS, fullName } from '../src/ui/tools.ts';
 import { countSolutions } from './count.ts';
 
 const { EXAMPLE, STEPS, CAGES } = help;
@@ -119,9 +120,16 @@ test('the name of a puzzle and the sums of a whole row are right', () => {
   assert.equal(help.TOTALS.length, SIZES.length);
 });
 
+test('it has the tools in the order of the keys, and says which of them have to be held', () => {
+  assert.deepEqual(Object.keys(help.TOOLS_DO), Object.keys(TOOLS));
+  const holds = { marksNeedsHold: false, checkNeedsHold: true, hintNeedsHold: true, undoNeedsHold: true, clearNeedsHold: false };
+  const names = Object.values(TOOLS).map((tool) => fullName(tool, holds));
+  assert.deepEqual(names, ['Marks', 'Check (hold)', 'Hint (hold)', 'Undo (hold)', 'Redo (hold)', 'Clear', 'Pause', 'Restart']);
+});
+
 test('every line of it is made of whole sentences', () => {
-  const { RULES, MORE_RULES, ABOUT_EXAMPLE, WRITING, TOOLS_DO, ON_THE_BAR, ABOUT_BELTS, BELTS_ASK, PUZZLES, ON_YOUR_DEVICE, KEYBOARD } = help;
-  const lines = [RULES, MORE_RULES, ABOUT_EXAMPLE, STEPS.map(({ says }) => says), WRITING, Object.values(TOOLS_DO), ON_THE_BAR, ABOUT_BELTS, Object.values(BELTS_ASK), PUZZLES, ON_YOUR_DEVICE, KEYBOARD].flat();
+  const { RULES, MORE_RULES, ABOUT_EXAMPLE, WRITING, ABOUT_HOLDS, TOOLS_DO, ON_THE_BAR, ABOUT_BELTS, BELTS_ASK, PUZZLES, ON_YOUR_DEVICE, KEYBOARD } = help;
+  const lines = [RULES, MORE_RULES, ABOUT_EXAMPLE, STEPS.map(({ says }) => says), WRITING, ABOUT_HOLDS, Object.values(TOOLS_DO), ON_THE_BAR, ABOUT_BELTS, Object.values(BELTS_ASK), PUZZLES, ON_YOUR_DEVICE, KEYBOARD].flat();
   for (const line of lines) {
     assert.match(line, /^[A-Z−].*[^ .]\.$/, line);
     assert.doesNotMatch(line, / {2}| [.,]|undefined|NaN|Infinity|\u2014/, line);

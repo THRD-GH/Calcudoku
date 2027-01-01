@@ -785,19 +785,26 @@ p {
  * only a little smaller as the board grows. The room around it is always that of the
  * largest board: the keys under it stay where they are on every size.
  *
- * --page is that width. On anything wider than a large phone it stays the same.
+ * --page is that width. On anything wider than a large phone it stays the same, and there
+ * the bar, the largest board and the keys are all equally wide.
  */
 .play {
   --page: min(100vw, 30rem);
   --room: calc(var(--page) * 0.88);
   --board: calc(var(--page) * (0.32 + 0.08 * var(--n)));
-  /* On a tall phone there is room for higher keys, up to about as high as they are wide. */
-  --keys: clamp(9.25rem, 21dvh, 11.25rem);
+  /* What the page has of the window, inside its margins and clear of a notch. */
+  --wide: calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  --high: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  /*
+   * The side of each of the two squares with the keys: half the width, or what the bar and the
+   * largest board leave of the height.
+   */
+  --keys: clamp(9rem, min((var(--page) - 1.95rem) / 2, var(--high) - 3.85rem - var(--room)), 13rem);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  max-width: 28.5rem;
+  max-width: 26.45rem;
   margin: 0 auto;
 }
 
@@ -1012,10 +1019,15 @@ p {
 
 /* ------------------------------------------------------------------ the keys */
 
-/* Two squares side by side, as in the other games: the numbers, and the tools. */
+/*
+ * Two squares side by side, as in the other games: the numbers, and the tools. Each has room
+ * for three rows of three keys, and every key is a square of the same size. So a number has
+ * the same place on every board, and what a small board does not need stays empty.
+ */
 .controls {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, var(--keys)));
+  justify-content: center;
   gap: 0.45rem;
   width: 100%;
   height: var(--keys);
@@ -1024,34 +1036,8 @@ p {
 .keypad,
 .tools {
   display: grid;
-  grid-auto-rows: minmax(0, 1fr);
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
   gap: 0.3rem;
-}
-
-.tools {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-/*
- * Three numbers to a row, and what is left over shares the last one, so that the square has
- * no hole in it: 2 and 2 for four, 3 and 2 for five, 3 and 3 for six, and for seven the last
- * number has a row to itself.
- */
-.keypad {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-
-.keypad .key {
-  grid-column: span 2;
-}
-
-.keypad[data-count='4'] .key,
-.keypad[data-count='5'] .key:nth-child(n + 4) {
-  grid-column: span 3;
-}
-
-.keypad[data-count='7'] .key:last-child {
-  grid-column: span 6;
 }
 
 .key {
@@ -1104,22 +1090,26 @@ p {
 /*
  * A window too low for the board with the keys under it: a phone held sideways, or a small
  * window on a PC. The board has the whole height then, and the bar and the keys are beside
- * it. 41 rem is the bar, the largest board and the keys, with the gaps between them.
+ * it. 41 rem is the bar, the largest board and keys that are still large enough, with the
+ * gaps between them. A window wide enough for keys of full size beside the board has them
+ * there until they fit under it, which takes 44.75 rem.
  *
- * The board leaves 16.5 rem of the width to the column beside it, so that the keys stay wide
- * enough in half a window as well. In the lowest windows the keys are a little lower.
+ * The board leaves 15 rem of the page and the gap to the column beside it, so that the keys
+ * stay wide enough in half a window as well. They are as large there as under the board if
+ * there is room. In the narrowest column they are a little higher than wide, for the finger,
+ * and in the lowest windows they are lower.
  */
-@media (max-height: 40.99rem) and (min-aspect-ratio: 1) {
+@media (max-height: 40.99rem) and (min-aspect-ratio: 1), (max-height: 44.74rem) and (min-width: 55.6rem) {
   #app {
     max-width: none;
   }
 
   .play {
-    --room: min(100dvh - 1.5rem, 100vw - 16.5rem, 26.4rem);
+    --room: min(var(--high), var(--wide) - 15rem, 26.4rem);
     --page: calc(var(--room) / 0.88);
-    --keys: min(9.25rem, 100dvh - 7.5rem);
+    --keys: min(max(9.25rem, (var(--wide) - var(--room) - 1.7rem) / 2), 13rem, var(--high) - 6rem);
     display: grid;
-    grid-template: auto minmax(0, 1fr) / var(--room) minmax(0, 19rem);
+    grid-template: auto minmax(0, 1fr) / var(--room) minmax(0, 26.45rem);
     justify-content: center;
     align-items: start;
     gap: 0.75rem 1.25rem;

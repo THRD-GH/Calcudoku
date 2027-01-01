@@ -163,6 +163,11 @@ const app: AppContext = {
     saveSettings(settings);
     play?.stayAwake();
   },
+  setHold(tool, on) {
+    settings[tool] = on;
+    saveSettings(settings);
+    play?.nameKeys();
+  },
   goMenu: () => showAway(buildMenu),
   goStats: () => showAway(buildStats, play),
   get fromPuzzle() {
@@ -175,7 +180,7 @@ const app: AppContext = {
     if (board.finished || upToDate(board.game)) showAgain(board);
     else app.play(board.game.id);
   },
-  openHelp,
+  openHelp: () => openHelp(settings),
   openSettings: () => openSettings(app),
   playNew(pool) {
     const id = nextOf(pool);
