@@ -51,6 +51,19 @@ Its words are in [src/ui/hint-text.ts](src/ui/hint-text.ts).
 it against the solution, because the right digit for a wrong reason would be worse than
 no hint.
 
+## Table and calculator
+
+The table lists the sets of digits that still fit the cage of the picked cell, with what is
+on the board and with the player's own marks. A tap pencils a set in, and a hold crosses it
+off. It has a place of its own, so it never lies on the board. Which sets those are is worked
+out in [src/core/open-sets.ts](src/core/open-sets.ts), and
+[tests/table.test.ts](tests/table.test.ts) holds them against trying every digit in every cell.
+
+The calculator opens over the keys, for checking a sum that was worked out in the head. The
+number of the cage stands beside the result, and gets a tick when the sum makes it with the
+sign of the cage. What it holds is in [src/game/calculator.ts](src/game/calculator.ts), and
+knows nothing of the page.
+
 ## Help
 
 "How to play" is behind the question mark on the main page, and in the menu of a puzzle:

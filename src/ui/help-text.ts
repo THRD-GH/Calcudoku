@@ -104,17 +104,18 @@ export const ABOUT_HOLDS = 'A key with “hold” beside its name has to be held
 
 /** In the order of the keys. */
 export const TOOLS_DO: Record<keyof typeof TOOLS, string> = {
+  table: 'Lists the sets of digits that still fit the cage you are on, and goes with you from cell to cell. Tap a set to write it into the cage as marks. Hold one to cross it off. A second press on the key puts the table away.',
   marks: 'Writes into the empty cells every digit that can still go there. What you have crossed out stays out.',
   check: 'Underlines the digits that are wrong. Checks are counted.',
+  calculator: 'For checking a sum you have done in your head. The number of the cage stands beside the result, with a tick when you have made it.',
   hint: 'Names the next digit and says how to find it. It counts only if you let it fill the digit in. R2C3 in a hint is the cell in row 2 and column 3.',
+  pause: 'Stops the time and hides the board.',
   undo: 'Takes back the last thing you did.',
   redo: 'Brings back what Undo has taken back.',
   clear: 'Empties the cell.',
-  pause: 'Stops the time and hides the board.',
-  restart: 'Empties the board and sets the time back to zero. It asks first.',
 };
 
-export const ON_THE_BAR = 'In the bar at the top, a tap on the time hides it, and the next one brings it back. The moon switches to night, and the sun back to day. The three dots lead to a new puzzle, Stats, Settings and this help.';
+export const ON_THE_BAR = 'In the bar at the top, a tap on the time hides it, and the next one brings it back. The moon switches to night, and the sun back to day. The three dots lead to a new puzzle, Restart, Stats, Settings and this help. Restart empties the board and sets the time back to zero. It asks first, as New puzzle does.';
 
 // -------------------------------------------------------------------- the belts
 
@@ -164,6 +165,7 @@ export const ON_YOUR_DEVICE = [
 export const KEYBOARD = [
   'The arrow keys move. A digit is written as with a tap, and with Shift it is the answer at once.',
   'Backspace, Delete or 0 empties the cell. M writes the marks, H gives a hint and C checks.',
+  'T brings up the table and puts it away. S opens the calculator, and there you can type the sum.',
   'If Hint or Check has to be held, press Shift with its letter.',
   'Z or U takes back, Y or Shift+Z brings back. Escape closes a panel.',
 ];

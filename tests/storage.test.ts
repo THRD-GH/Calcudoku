@@ -75,10 +75,10 @@ test('Marks, Check and Clear have to be held at first, as in the other games, an
 
 test('what a version before had no choice for starts as it was then, and what makes no sense starts again', () => {
   const extras = () => {
-    const { background, backgroundDim, allowSingleMark, autoRemoveMarks, instantCheck, highlightLines, highlightCage, highlightSameDigit, keypadSide, landscapeSide, showTimer } = loadSettings();
-    return [background, backgroundDim, allowSingleMark, autoRemoveMarks, instantCheck, highlightLines, highlightCage, highlightSameDigit, keypadSide, landscapeSide, showTimer];
+    const { background, backgroundDim, allowSingleMark, autoRemoveMarks, instantCheck, highlightLines, highlightCage, highlightSameDigit, keypadSide, landscapeSide, showTimer, showTable } = loadSettings();
+    return [background, backgroundDim, allowSingleMark, autoRemoveMarks, instantCheck, highlightLines, highlightCage, highlightSameDigit, keypadSide, landscapeSide, showTimer, showTable];
   };
-  const first = ['none', 0.55, false, true, false, true, true, true, 'left', 'right', true];
+  const first = ['none', 0.55, false, true, false, true, true, true, 'left', 'right', true, false];
   assert.deepEqual(extras(), first);
   kept.set('kc:v1:settings', '{"theme":"night","darkTheme":"night","size":6,"poolSize":500,"keepAwake":true,"marksNeedsHold":false}');
   assert.deepEqual([...extras(), loadSettings().size, loadSettings().marksNeedsHold], [...first, 6, false]);
@@ -88,7 +88,7 @@ test('what a version before had no choice for starts as it was then, and what ma
     kept.set('kc:v1:settings', JSON.stringify({ backgroundDim: dim }));
     assert.equal(loadSettings().backgroundDim, 0.55);
   }
-  const other = { background: 'washi', backgroundDim: 0, allowSingleMark: true, autoRemoveMarks: false, instantCheck: true, highlightLines: false, highlightCage: false, highlightSameDigit: false, keypadSide: 'right', landscapeSide: 'left', showTimer: false } as const;
+  const other = { background: 'washi', backgroundDim: 0, allowSingleMark: true, autoRemoveMarks: false, instantCheck: true, highlightLines: false, highlightCage: false, highlightSameDigit: false, keypadSide: 'right', landscapeSide: 'left', showTimer: false, showTable: true } as const;
   saveSettings({ ...loadSettings(), ...other });
   assert.deepEqual(extras(), Object.values(other));
 });

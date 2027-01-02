@@ -124,7 +124,7 @@ test('it has the tools in the order of the keys, and says which of them have to 
   assert.deepEqual(Object.keys(help.TOOLS_DO), Object.keys(TOOLS));
   const holds = { marksNeedsHold: false, checkNeedsHold: true, hintNeedsHold: true, undoNeedsHold: true, clearNeedsHold: false };
   const names = Object.values(TOOLS).map((tool) => fullName(tool, holds));
-  assert.deepEqual(names, ['Marks', 'Check (hold)', 'Hint (hold)', 'Undo (hold)', 'Redo (hold)', 'Clear', 'Pause', 'Restart']);
+  assert.deepEqual(names, ['Table', 'Marks', 'Check (hold)', 'Calculator', 'Hint (hold)', 'Pause', 'Undo (hold)', 'Redo (hold)', 'Clear']);
 });
 
 test('every line of it is made of whole sentences', () => {

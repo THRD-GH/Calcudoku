@@ -7,6 +7,7 @@ import { geometryOf, hintTools } from '../core/hints.ts';
 import { possible } from '../core/possible.ts';
 import { displayPuzzleId } from '../core/types.ts';
 import type { Puzzle, PuzzleId } from '../core/types.ts';
+import { Calculator } from '../game/calculator.ts';
 import { Game } from '../game/state.ts';
 import type { SavedGame } from '../game/state.ts';
 import { unfinishedGame } from '../game/storage.ts';
@@ -19,18 +20,20 @@ import { backIcon, moreIcon, pauseIcon, playIcon } from '../kit/icons.ts';
 import { keepClear } from '../kit/keep-clear.ts';
 import { digitKey } from '../kit/keys.ts';
 import { confirmDialog, openOverlay, overlaysOpen, toast } from '../kit/panels.ts';
-import { bindTap } from '../kit/taps.ts';
+import { bindTap, screenChanged } from '../kit/taps.ts';
 import { themeToggle } from '../kit/theme.ts';
 import { keepScreenAwake } from '../kit/wakelock.ts';
 import { many, word } from '../kit/words.ts';
 import type { AppContext } from './app-context.ts';
 import { BELTS } from './belt.ts';
 import { Board } from './board.ts';
+import { openCalculator } from './calculator.ts';
 import { tapsToTakeBack } from './double-tap.ts';
 import type { DigitTap } from './double-tap.ts';
 import { cellName, hintText } from './hint-text.ts';
 import { iconButton } from './icons.ts';
 import { openPuzzleMenu } from './puzzle-menu.ts';
+import { Table } from './table.ts';
 import { TOOLS, needsHold } from './tools.ts';
 import type { Tool } from './tools.ts';
 
@@ -45,11 +48,17 @@ export class Play {
   readonly game: Game;
   private readonly app: AppContext;
   private readonly board: Board;
+  /** Its place, which is as large as the largest board. */
+  private readonly area: HTMLElement;
+  private readonly table: Table;
   private readonly keys: HTMLElement;
   private readonly clock = el('button', { class: 'clock', type: 'button', 'aria-label': 'Time' });
+  private readonly tableKey: HTMLButtonElement;
   private readonly undoKey: HTMLButtonElement;
   private readonly redoKey: HTMLButtonElement;
   private readonly pauseKey: HTMLButtonElement;
+  /** The last sum is still there when the calculator is opened again. */
+  private readonly sum = new Calculator();
   private ticker?: ReturnType<typeof setInterval>;
   private winBox?: ReturnType<typeof setTimeout>;
   private selected = -1;
@@ -71,6 +80,9 @@ export class Play {
       app.settings.showTimer = !app.settings.showTimer;
       app.settingsChanged();
     });
+    this.table = new Table(this.game, (cage, marks) => this.move(this.game.pencil(cage.cells, marks)));
+    this.area = el('div', { class: 'board-area' }, this.board.node);
+    this.tableKey = this.key(TOOLS.table, () => this.toggleTable());
     this.undoKey = this.key(TOOLS.undo, () => this.move(this.game.undo()));
     this.redoKey = this.key(TOOLS.redo, () => this.move(this.game.redo()));
     this.pauseKey = this.key(TOOLS.pause, () => this.setPaused(!this.paused));
@@ -79,7 +91,8 @@ export class Play {
       'div',
       { class: 'play', style: `--n:${puzzle.size}` },
       this.bar(),
-      el('div', { class: 'board-area' }, this.board.node),
+      this.area,
+      this.table.node,
       this.keys,
     );
     this.select(this.game.emptyCells()[0] ?? 0);
@@ -123,7 +136,7 @@ export class Play {
         {},
         this.clock,
         themeToggle(() => this.app.settings, (theme) => this.app.setTheme(theme)),
-        iconButton('Puzzle menu', moreIcon(), () => openPuzzleMenu(this.app, () => this.next())),
+        iconButton('Puzzle menu', moreIcon(), () => openPuzzleMenu(this.app, () => this.next(), () => this.restart())),
       ),
     );
   }
@@ -141,7 +154,7 @@ export class Play {
       act,
       off: () => this.paused || this.finished,
       // Between two digits a finger is in a hurry, and slides as it lifts.
-      quick: tool.group === 'edit',
+      quick: tool.group === 'edit' || !tool.hold,
     };
   }
 
@@ -156,6 +169,10 @@ export class Play {
 
   /** As the settings want it: what is on the board, and the time. */
   wearSettings(): void {
+    const { settings } = this.app;
+    this.node.classList.toggle('tabled', settings.showTable);
+    this.tableKey.classList.toggle('on', settings.showTable);
+    this.tableKey.setAttribute('aria-pressed', String(settings.showTable));
     this.paint();
     this.tick();
     this.stayAwake();
@@ -181,14 +198,15 @@ export class Play {
     );
 
     const keys: Record<keyof typeof TOOLS, HTMLButtonElement> = {
+      table: this.tableKey,
       marks: this.key(TOOLS.marks, () => this.fillMarks()),
       check: this.key(TOOLS.check, () => this.check()),
+      calculator: this.key(TOOLS.calculator, () => this.calculate()),
       hint: this.key(TOOLS.hint, () => this.hint()),
+      pause: this.pauseKey,
       undo: this.undoKey,
       redo: this.redoKey,
       clear: this.key(TOOLS.clear, () => this.erase()),
-      pause: this.pauseKey,
-      restart: this.key(TOOLS.restart, () => this.restart()),
     };
     return el('div', { class: 'controls' }, numbers, el('div', { class: 'tools' }, ...Object.values(keys)));
   }
@@ -213,6 +231,7 @@ export class Play {
       ...(settings.instantCheck && { clashing: game.clashes(), missed: game.missedCages() }),
       highlights: settings,
     });
+    if (settings.showTable) this.table.show(finished ? -1 : this.selected);
     this.undoKey.disabled = finished || !game.canUndo;
     this.redoKey.disabled = finished || !game.canRedo;
   }
@@ -314,7 +333,23 @@ export class Play {
     );
     const close = openOverlay(() => panel, { overlayClass: 'hint-sheet', onClosed: () => letGo() });
     // Not on the cells it is about, whatever the window does while it is open.
-    const letGo = keepClear(panel.parentElement!, panel, { board: this.board.node, buttons: this.keys, spots: this.board.nodesOf(cells), widest: 480 });
+    const letGo = keepClear(panel.parentElement!, panel, { board: this.area, buttons: this.keys, spots: this.board.nodesOf(cells), widest: 480 });
+  }
+
+  private toggleTable(): void {
+    const { settings } = this.app;
+    settings.showTable = !settings.showTable;
+    this.app.settingsChanged();
+    // It makes room for itself, so under the finger there is something else now.
+    screenChanged();
+  }
+
+  private calculate(): void {
+    const { cages } = this.game.puzzle;
+    const cage = cages.find(({ cells }) => cells.includes(this.selected)) ?? cages[0];
+    // With the table up, the keys begin under it.
+    const buttons = this.app.settings.showTable ? this.table.node : this.keys;
+    openCalculator(this.sum, cage, { board: this.area, buttons, spots: this.board.nodesOf(cage.cells) });
   }
 
   private setPaused(on: boolean): void {
@@ -341,6 +376,7 @@ export class Play {
   private restart(): void {
     const again = (): void => {
       this.game.restart();
+      this.table.restart();
       this.finished = false;
       this.board.spotlight([]);
       this.setPaused(false);
@@ -417,6 +453,7 @@ export class Play {
       const col = (this.selected % size) + right;
       if (row >= 0 && row < size && col >= 0 && col < size) this.select(row * size + col);
     };
+    const letter = (tool: Tool, act: () => void) => (): void => holdLetter(e, this.holds(tool, act));
     const does: Record<string, () => void> = {
       ArrowUp: () => step(-1, 0),
       ArrowDown: () => step(1, 0),
@@ -429,8 +466,10 @@ export class Play {
       u: () => this.move(e.shiftKey ? this.game.redo() : this.game.undo()),
       y: () => this.move(this.game.redo()),
       m: () => this.fillMarks(),
-      h: () => holdLetter(e, this.holds(TOOLS.hint, () => this.hint())),
-      c: () => holdLetter(e, this.holds(TOOLS.check, () => this.check())),
+      t: letter(TOOLS.table, () => this.toggleTable()),
+      s: letter(TOOLS.calculator, () => this.calculate()),
+      h: letter(TOOLS.hint, () => this.hint()),
+      c: letter(TOOLS.check, () => this.check()),
     };
     const act: (() => void) | undefined = does[key];
     if (!act) return;

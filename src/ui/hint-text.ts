@@ -38,8 +38,14 @@ export const grouped = (n: number): string => n.toLocaleString('en-GB');
 export const together = (sign: string, parts: readonly (string | number)[]): string => parts.join(`\u00a0${sign}\u00a0`);
 
 /** The digits of a cage as a sum: "1 + 4 + 5", or "5 − 2" with the larger one first. */
-const written = (sign: string, digits: readonly number[]): string =>
+export const written = (sign: string, digits: readonly number[]): string =>
   together(sign, [...digits].sort((a, b) => (sign === '−' || sign === '÷' ? b - a : a - b)));
+
+/** What that sum comes to. */
+export function worth(sign: string, digits: readonly number[]): number {
+  const [most, ...others] = [...digits].sort((a, b) => b - a);
+  return others.reduce((a, b) => (sign === '+' ? a + b : sign === '−' ? a - b : sign === '×' ? a * b : a / b), most);
+}
 
 export function hintText({ size, cages }: Puzzle, values: readonly number[], hint: Hint<Reason>): HintText {
   const { lines, row, col } = linesOf(size);

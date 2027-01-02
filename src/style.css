@@ -8,6 +8,9 @@
   --font-ui: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   --radius: 2px;
+  /* What a page has of the window, inside its margins and clear of a notch. */
+  --wide: calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  --high: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
 }
 
 :root {
@@ -27,6 +30,7 @@
   --gold: #dcb65c;
   --mark: #414c57;
   --wrong-ink: #8c1a15;
+  --met: #3f6b46;
   --sel: rgba(190, 150, 60, 0.34);
   --same: rgba(190, 150, 60, 0.17);
   --peer: rgba(23, 39, 61, 0.05);
@@ -61,6 +65,7 @@
   --accent-dim: #2a3c50;
   --mark: #b0bbc7;
   --wrong-ink: #f08c80;
+  --met: #7fbf8e;
   --sel: rgba(214, 178, 94, 0.26);
   --same: rgba(214, 178, 94, 0.13);
   --peer: rgba(255, 255, 255, 0.05);
@@ -94,6 +99,7 @@
   --accent-dim: #004a6e;
   --mark: #e6e6e6;
   --wrong-ink: #ff9a4d;
+  --met: #00c48f;
   --sel: rgba(240, 228, 66, 0.4);
   --same: rgba(240, 228, 66, 0.2);
   --peer: rgba(255, 255, 255, 0.16);
@@ -788,9 +794,6 @@ p {
   --page: min(100vw, 30rem);
   --room: calc(var(--page) * 0.88);
   --board: calc(var(--page) * (0.32 + 0.08 * var(--n)));
-  /* What the page has of the window, inside its margins and clear of a notch. */
-  --wide: calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-  --high: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   /*
    * The side of each of the two squares with the keys: half the width, or what the bar and the
    * largest board leave of the height.
@@ -883,7 +886,7 @@ p {
   position: relative;
   display: grid;
   grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr));
-  width: var(--board);
+  width: min(var(--board), var(--room, 100vw));
   aspect-ratio: 1;
   border: 3px solid var(--line-strong);
   background: var(--cell);
@@ -1083,9 +1086,10 @@ p {
   opacity: 0.4;
 }
 
+/* In a frame of ink, as the board that is chosen on the main page. */
 .key.on {
   background: var(--accent-dim);
-  border-color: var(--accent);
+  border: 2px solid var(--line-strong);
 }
 
 .key:active:not(.holding) {
@@ -1095,6 +1099,160 @@ p {
 /* A hold under way. The gold lies over the colour of the key, and goes out as the hold goes off. */
 .key.holding {
   background-image: linear-gradient(var(--sel) 0 0);
+}
+
+/* ----------------------------------------------------------------- the table */
+
+/*
+ * It has a row of its own between the board and the keys, with room for two lines of sets.
+ * That is enough for nearly every cage, and an arrow leads to what does not fit. Where the
+ * keys would get small it has one line, and in the lowest windows the board gives up a little.
+ */
+.play.tabled {
+  --full: calc(var(--page) * 0.88);
+  --side: min((var(--page) - 1.95rem) / 2, 13rem);
+  --under: calc(var(--high) - 4.1rem - var(--full));
+  --sets: clamp(2.15rem, (var(--under) - 3.85rem - min(var(--side), 10rem)) * 999, 3.85rem);
+  --keys: clamp(9rem, min(var(--side), var(--under) - var(--sets)), 13rem);
+  --room: clamp(var(--full) * 0.8, var(--high) - 13.1rem - var(--sets), var(--full));
+}
+
+.sets {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  height: var(--sets);
+  /* Nearer to the board and the keys than they are to each other. */
+  margin: -0.25rem 0;
+  padding: 0.125rem 0.25rem;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.tabled .sets {
+  display: flex;
+}
+
+/* Its place is kept, so that nothing moves when a pause or the end of the puzzle takes it away. */
+.sets.empty,
+.paused .sets {
+  visibility: hidden;
+}
+
+/* The number of the cage, as it stands on the board. */
+.sets-cage {
+  flex: none;
+  padding: 0 0.4rem;
+  background: var(--line-strong);
+  color: var(--panel);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+
+/*
+ * It always stops at the beginning of a line. The padding is for the frames of the first line
+ * and the last, which would lose a pixel without it.
+ */
+.sets-view {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  padding-block: 0.125rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 0.125rem;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.sets-view::-webkit-scrollbar {
+  display: none;
+}
+
+.sets-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin: auto 0;
+}
+
+.sets-more {
+  display: grid;
+  flex: none;
+  align-self: stretch;
+  place-items: center;
+  width: 1.9rem;
+  margin-block: 0.125rem;
+  background: var(--k-aid);
+  border-color: var(--k-aid-line);
+}
+
+.sets-more[hidden] {
+  display: none;
+}
+
+.sets-more.back svg {
+  transform: rotate(180deg);
+}
+
+/* As low as the sets in Kakuro, because they are more to read than to press. */
+.set {
+  display: flex;
+  gap: 0.14rem;
+  height: 1.5rem;
+  padding: 0 0.38rem;
+  align-items: center;
+  background: var(--k-face);
+  border-color: var(--k-face-line);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  scroll-snap-align: start;
+}
+
+/* What is in the cage already, before what is still to come. */
+.set b {
+  color: var(--met);
+  font-weight: 800;
+}
+
+.set b + span {
+  margin-left: 0.2rem;
+}
+
+.set.off {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.set.holding {
+  background-image: linear-gradient(var(--sel) 0 0);
+}
+
+/* The green is too pale on the gold. */
+.set.holding b {
+  color: inherit;
+}
+
+.sets-note {
+  font-size: 0.85rem;
+  line-height: 1.5rem;
+}
+
+.sets-note.met {
+  color: var(--met);
+  font-weight: 600;
+}
+
+.sets-note.missed {
+  color: var(--wrong-ink);
+  font-weight: 600;
 }
 
 /*
@@ -1107,19 +1265,21 @@ p {
  * The board leaves 15 rem of the page and the gap to the column beside it, so that the keys
  * stay wide enough in half a window as well. They are as large there as under the board if
  * there is room. In the narrowest column they are a little higher than wide, for the finger,
- * and in the lowest windows they are lower.
+ * and in the lowest windows they are lower. The table is under them, with what is left of
+ * the height.
  */
 @media (max-height: 40.99rem) and (min-aspect-ratio: 1), (max-height: 44.74rem) and (min-width: 55.6rem) {
   #app {
     max-width: none;
   }
 
-  .play {
+  .play,
+  .play.tabled {
     --room: min(var(--high), var(--wide) - 15rem, 26.4rem);
     --page: calc(var(--room) / 0.88);
     --keys: min(max(9.25rem, (var(--wide) - var(--room) - 1.7rem) / 2), 13rem, var(--high) - 6rem);
     display: grid;
-    grid-template: auto minmax(0, 1fr) / var(--room) minmax(0, 26.45rem);
+    grid-template: auto auto minmax(0, 1fr) / var(--room) minmax(0, 26.45rem);
     align-items: start;
     gap: 0.75rem 1.25rem;
     width: fit-content;
@@ -1132,9 +1292,34 @@ p {
     width: var(--room);
   }
 
+  /*
+   * The table has one line at least, and up to three if the board is that much higher than bar
+   * and keys. In a narrow column the bar has two lines.
+   */
+  .play.tabled {
+    --bar: clamp(2.35rem, (22.25rem - var(--wide) + var(--room)) * 999, 5.25rem);
+    --keys: min(max(9.25rem, (var(--wide) - var(--room) - 1.7rem) / 2), 13rem, var(--high) - var(--bar) - 3.7rem);
+    --left: calc(var(--room) - var(--bar) - var(--keys) - 1.5rem);
+    --sets: calc(2.15rem + clamp(0rem, (var(--left) - 3.85rem) * 999, 1.7rem) + clamp(0rem, (var(--left) - 5.55rem) * 999, 1.7rem));
+    grid-template-rows: auto auto minmax(2.15rem, 1fr);
+    height: var(--room);
+  }
+
   .play-bar,
-  .controls {
+  .controls,
+  .sets {
     grid-column: 2;
+  }
+
+  .controls {
+    grid-row: 2;
+  }
+
+  .sets {
+    grid-row: 3;
+    height: auto;
+    max-height: min(100%, var(--sets));
+    margin: 0;
   }
 
   :root[data-beside='left'] .play {
@@ -1145,7 +1330,7 @@ p {
     grid-column: 2;
   }
 
-  :root[data-beside='left'] :is(.play-bar, .controls) {
+  :root[data-beside='left'] :is(.play-bar, .controls, .sets) {
     grid-column: 1;
   }
 }
@@ -1241,7 +1426,7 @@ body.has-bg :is(.menu, .stats, .loading, .play)::before {
       6px 7px 0 6px var(--shadow);
   }
 
-  body.has-bg .play .key {
+  body.has-bg .play :is(.key, .sets) {
     box-shadow: 3px 3px 0 var(--shadow);
   }
 
@@ -1563,6 +1748,156 @@ button.setting .label {
     bottom: -10px;
     margin: 8px -10px -10px;
     padding: 8px 10px 10px;
+  }
+}
+
+/* ------------------------------------------------------------ the calculator */
+
+/*
+ * It takes the place of the keys, and its own are as large if there is room for that under the
+ * board. --free is what all its rows have together, in a window with the keys under the board.
+ */
+.overlay.calc-sheet {
+  --free: calc(var(--high) - 8.75rem - min(100vw, 30rem) * 0.88);
+  padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Else the ends of some would be seen around it. */
+body:has(.calc-sheet) .play :is(.controls, .sets) {
+  visibility: hidden;
+}
+
+.calculator {
+  container-type: inline-size;
+  padding: 0.5rem;
+}
+
+/* Only for a screen reader. */
+.calculator h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The sum as it is typed, and under it what it comes to. A long one goes out of sight at its beginning. */
+.calc-display {
+  display: grid;
+  grid-template: 1.15rem 1.7rem / auto minmax(0, 1fr);
+  column-gap: 0.5rem;
+  padding: 0.12rem 0.5rem;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-display .sets-cage {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+.calc-display .sets-cage.met {
+  background: var(--met);
+}
+
+.calc-sum,
+.calc-result {
+  display: flex;
+  grid-column: 2;
+  justify-content: flex-end;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.calc-sum {
+  color: var(--dim);
+  font-size: 0.85rem;
+  line-height: 1.15rem;
+}
+
+.calc-result {
+  font-size: 1.45rem;
+  line-height: 1.7rem;
+}
+
+.calc-result.done {
+  font-weight: 700;
+}
+
+/* The numbers on their side and the signs on the other, as on the page. */
+.calc-keys {
+  display: grid;
+  grid-template-areas:
+    'd1 d2 d3 s0 s1 back'
+    'd4 d5 d6 s2 s3 clear'
+    'd7 d8 d9 d0 equals close';
+  grid-auto-rows: clamp(2.5rem, var(--free) / 3, 3.5rem);
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+}
+
+:root[data-keypad='right'] .calc-keys {
+  grid-template-areas:
+    'back s0 s1 d1 d2 d3'
+    'clear s2 s3 d4 d5 d6'
+    'close equals d0 d7 d8 d9';
+}
+
+.calc-keys .key {
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.calc-keys .key.equals {
+  background: var(--primary-bg);
+  border-color: var(--primary-bg);
+  color: var(--primary-text);
+}
+
+.calc-keys .key.clear {
+  font-size: 1.2rem;
+}
+
+.calc-keys .key.close {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/*
+ * Beside the board it has the height of the largest board. In a narrow column the signs are
+ * under each other, or the keys would be too narrow. That takes five rows, for which the
+ * smallest windows have no room.
+ */
+@media (max-height: 40.99rem) and (min-aspect-ratio: 1), (max-height: 44.74rem) and (min-width: 55.6rem) {
+  .overlay.calc-sheet {
+    --free: calc(min(var(--high), var(--wide) - 15rem, 26.4rem) - 5.6rem);
+  }
+
+  @media (min-height: 19rem) and (min-width: 34rem) {
+    @container (max-width: 16.5rem) {
+      .calc-keys {
+        grid-template-areas:
+          'd1 d2 d3 s0'
+          'd4 d5 d6 s1'
+          'd7 d8 d9 s2'
+          'back d0 clear s3'
+          'close close equals equals';
+        grid-auto-rows: clamp(2.2rem, (var(--free) - 0.6rem) / 5, 3.25rem);
+      }
+
+      :root[data-keypad='right'] .calc-keys {
+        grid-template-areas:
+          's0 d1 d2 d3'
+          's1 d4 d5 d6'
+          's2 d7 d8 d9'
+          's3 back d0 clear'
+          'equals equals close close';
+      }
+    }
   }
 }
 

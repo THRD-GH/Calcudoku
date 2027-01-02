@@ -116,7 +116,19 @@ export class Game {
    * is, they were a mistake, and the cell gets what is possible.
    */
   fillMarks(possible: readonly number[]): boolean {
-    const next = this.marks.map((held, cell) => (this.values[cell] ? held : held & possible[cell] || possible[cell]));
+    return this.writeMarks(this.marks.map((held, cell) => (this.values[cell] ? held : held & possible[cell] || possible[cell])));
+  }
+
+  /** These marks, and no others, for the empty cells among these. */
+  pencil(cells: readonly number[], marks: readonly number[]): boolean {
+    const next = this.marks.slice();
+    cells.forEach((cell, k) => {
+      if (!this.values[cell]) next[cell] = marks[k];
+    });
+    return this.writeMarks(next);
+  }
+
+  private writeMarks(next: number[]): boolean {
     if (next.every((marks, cell) => marks === this.marks[cell])) return false;
     this.remember();
     this.marks = next;

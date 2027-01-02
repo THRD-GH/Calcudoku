@@ -61,6 +61,8 @@ export interface Settings extends ThemeSettings, BackgroundSettings, HoldSetting
   autoRemoveMarks: boolean;
   /** What breaks a rule is marked at once, without Check. */
   instantCheck: boolean;
+  /** The sets of digits that fit the cage are listed beside the board. */
+  showTable: boolean;
   /** The side of the keys that the numbers are on. The tools are on the other. */
   keypadSide: Side;
   /** The side of the board that the keys are on, when they are beside it. */
@@ -81,6 +83,7 @@ export function loadSettings(): Settings {
     allowSingleMark: false,
     autoRemoveMarks: true,
     instantCheck: false,
+    showTable: false,
     marksNeedsHold: true,
     checkNeedsHold: true,
     hintNeedsHold: false,

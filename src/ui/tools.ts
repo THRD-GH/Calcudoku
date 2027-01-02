@@ -1,6 +1,6 @@
 import type { HoldSettings } from '../game/storage.ts';
 import { checkIcon, eraseIcon, hintIcon, marksIcon, pauseIcon, redoIcon, undoIcon } from '../kit/icons.ts';
-import { restartIcon } from './icons.ts';
+import { calculatorIcon, tableIcon } from './icons.ts';
 
 export interface Tool {
   name: string;
@@ -14,18 +14,19 @@ export interface Tool {
 const tool = (name: string, group: Tool['group'], drawing: () => SVGSVGElement, hold?: Tool['hold']): Tool => ({ name, group, drawing, hold });
 
 /**
- * The tools beside the numbers, three to a row, and a row for each group: what helps to solve,
- * what changes the board, and what is about the puzzle as a whole.
+ * The tools beside the numbers, three to a row, and in the places they have in Kakuro: what
+ * helps to solve, with Pause at its end, and under it what changes the board.
  */
 export const TOOLS = {
+  table: tool('Table', 'aid', tableIcon),
   marks: tool('Marks', 'aid', marksIcon, 'marksNeedsHold'),
   check: tool('Check', 'aid', checkIcon, 'checkNeedsHold'),
+  calculator: tool('Calculator', 'aid', calculatorIcon),
   hint: tool('Hint', 'aid', hintIcon, 'hintNeedsHold'),
+  pause: tool('Pause', 'session', pauseIcon),
   undo: tool('Undo', 'edit', undoIcon, 'undoNeedsHold'),
   redo: tool('Redo', 'edit', redoIcon, 'undoNeedsHold'),
   clear: tool('Clear', 'edit', eraseIcon, 'clearNeedsHold'),
-  pause: tool('Pause', 'session', pauseIcon),
-  restart: tool('Restart', 'session', restartIcon),
 };
 
 export const needsHold = ({ hold }: Tool, settings: HoldSettings): boolean => hold !== undefined && settings[hold];
