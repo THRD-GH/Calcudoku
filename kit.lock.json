@@ -9,6 +9,7 @@
     "build/service-worker.ts": "aa031b37a9a37fc840a443c5cf03088d1bd95c592bebbc8e070f679a066acc6b",
     "build/stamp.ts": "6c1616c474874eed6c19b728a594a216667649477b58fcfc92608690b3efffca",
     "web/back.ts": "8e5fe59f73f3c99966e3b5d7bf8f8efe1f9a9092528445b696a85b49a59876a9",
+    "web/backgrounds.ts": "7bd148edd2085c220524262b1b7acc85f5ce092fc9ab4c6d57a139ffd015faef",
     "web/days.ts": "1ec5a28f8c03ed07d7da22d44d5a7972c49e695a2f89d0ccb2265d453ed65075",
     "web/dom.ts": "89afce8b1f95588ba9bfd73efe021a8be817e46c13b39743877b98492a43167d",
     "web/fireworks.ts": "8faad24bb439445665cd5c6a5f2236ae9575684b1f61c0b1a13cd940126c9343",

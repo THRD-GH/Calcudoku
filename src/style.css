@@ -10,10 +10,6 @@
   --radius: 2px;
 }
 
-/*
- * What the browser draws itself, such as a scrollbar, goes with the theme as well. `only`: a
- * phone that darkens light pages leaves this one alone.
- */
 :root {
   --bg: #f4efe5;
   --panel: #fffdfa;
@@ -494,6 +490,7 @@ p {
  * The main page fits in the window, so that no belt is a scroll away.
  * A phone has everything a little closer together. A wide window that is low has the belts
  * beside the rest. And the lower the window, the more of the words go that only explain.
+ * The heights are what the page needs with both buttons on it and a picture behind it.
  */
 @media (max-width: 39.99rem) {
   #app:has(.menu, .stats) {
@@ -570,22 +567,24 @@ p {
   }
 }
 
-@media (max-width: 39.99rem) and (max-height: 49.2rem), (max-height: 34rem) {
+@media (max-width: 39.99rem) and (max-height: 49.7rem), (max-height: 34rem) {
   .hero p:not(.kicker),
   .level-asks {
     display: none;
   }
 }
 
-@media (max-width: 39.99rem) and (max-height: 40rem), (max-height: 27rem) {
+@media (max-width: 39.99rem) and (max-height: 42.15rem), (max-height: 27rem) {
+  .level-play {
+    padding: 0.3rem 0.6rem;
+  }
+}
+
+@media (max-width: 39.99rem) and (max-height: 40.95rem), (max-height: 27rem) {
   .hero,
   .sizes h2,
   .levels h2 {
     display: none;
-  }
-
-  .level-play {
-    padding: 0.3rem 0.6rem;
   }
 }
 
@@ -974,9 +973,15 @@ p {
   line-height: 1;
 }
 
-.cell.wrong .digit {
+.cell.wrong .digit,
+.cell.missed .target {
   color: var(--wrong-ink);
   text-decoration: underline;
+}
+
+/* In the dark, red is hard to read on the two strongest tints. The frame says enough there. */
+.cell.wrong:is(.sel, .spotlit) {
+  background: var(--same);
 }
 
 .marks {
@@ -1035,6 +1040,10 @@ p {
   display: grid;
   grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
   gap: 0.3rem;
+}
+
+:root[data-keypad='right'] .keypad {
+  order: 1;
 }
 
 .key {
@@ -1111,10 +1120,10 @@ p {
     --keys: min(max(9.25rem, (var(--wide) - var(--room) - 1.7rem) / 2), 13rem, var(--high) - 6rem);
     display: grid;
     grid-template: auto minmax(0, 1fr) / var(--room) minmax(0, 26.45rem);
-    justify-content: center;
     align-items: start;
     gap: 0.75rem 1.25rem;
-    max-width: none;
+    width: fit-content;
+    max-width: 100%;
   }
 
   .board-area {
@@ -1126,6 +1135,120 @@ p {
   .play-bar,
   .controls {
     grid-column: 2;
+  }
+
+  :root[data-beside='left'] .play {
+    grid-template-columns: minmax(0, 26.45rem) var(--room);
+  }
+
+  :root[data-beside='left'] .board-area {
+    grid-column: 2;
+  }
+
+  :root[data-beside='left'] :is(.play-bar, .controls) {
+    grid-column: 1;
+  }
+}
+
+/* ------------------------------------------------ a picture behind the pages */
+
+/*
+ * The picture fills the window, whatever is on the page, and holds still while the page
+ * scrolls. The colour of the page lies over it, as strong as the player likes. No words are
+ * ever on the picture itself.
+ */
+body.has-bg {
+  background: transparent;
+}
+
+body.has-bg::before,
+body.has-bg::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: var(--bg-image) center / cover no-repeat;
+}
+
+body.has-bg::after {
+  z-index: -1;
+  background: var(--bg);
+  opacity: var(--bg-dim);
+}
+
+/* The patterns are drawn in the colours of the day. */
+:root[data-theme='night'] body.has-bg::before {
+  filter: brightness(0.74) saturate(0.92);
+}
+
+/* Each page is a card on it. The card is drawn around the page, so that nothing on the page moves. */
+body.has-bg :is(.menu, .stats, .loading, .play) {
+  position: relative;
+  z-index: 0;
+}
+
+body.has-bg :is(.menu, .stats, .loading, .play)::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
+  z-index: -1;
+  background: var(--bg);
+  border: 2px solid var(--line-strong);
+  box-shadow: 6px 7px 0 var(--shadow);
+}
+
+/*
+ * On a phone a card would leave nothing of the picture. There the boards, the belts and the
+ * keys stand on it, and what is only words has a label or a tile of its own.
+ */
+@media (max-width: 39.99rem), (orientation: landscape) and (max-height: 35rem) {
+  body.has-bg :is(.stats, .loading)::before {
+    inset: -0.3rem;
+  }
+
+  body.has-bg :is(.menu, .play)::before {
+    content: none;
+  }
+
+  body.has-bg .hero {
+    padding: 0.35rem 0.65rem 0.4rem;
+    background: var(--panel);
+    border: 2px solid var(--line-strong);
+    box-shadow: 4px 5px 0 var(--shadow);
+  }
+
+  /* A label takes no more of the height than the words alone. */
+  body.has-bg .menu h2,
+  body.has-bg .menu-foot {
+    width: fit-content;
+    margin: calc(-0.1rem - 1px) 0 calc(0.2rem - 1px);
+    padding: 0.1rem 0.45rem;
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+  }
+
+  body.has-bg .menu-foot {
+    margin: calc(-0.1rem - 1px) auto;
+  }
+
+  body.has-bg .play-bar {
+    background: var(--panel);
+    box-shadow:
+      0 0 0 4px var(--panel),
+      0 0 0 6px var(--line-strong),
+      6px 7px 0 6px var(--shadow);
+  }
+
+  body.has-bg .play .key {
+    box-shadow: 3px 3px 0 var(--shadow);
+  }
+
+  body.has-bg .play.paused .board-area::after {
+    inset: auto;
+    padding: 0.5rem 1rem;
+    background: var(--panel);
+    border: 2px solid var(--line-strong);
   }
 }
 
@@ -1204,6 +1327,19 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
+/* The two halves of Settings. They lead somewhere, and choose nothing, so they look a little different. */
+.section-tabs .tabs {
+  margin: 0 0 0.35rem;
+}
+
+.section-tabs .btn {
+  flex-basis: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* What is in Settings: a name, a line about it, and the buttons under it. */
 .setting {
   padding: 0.55rem 0;
@@ -1269,6 +1405,67 @@ button.setting .label {
 .switch.on::after {
   transform: translateX(20px);
   background: var(--panel);
+}
+
+/* The backgrounds, each on a small picture of it. */
+.bg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 0.4rem;
+}
+
+.bg-thumb {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg) center / cover no-repeat;
+  border: 2px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bg-thumb span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2px 4px;
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+}
+
+.bg-thumb.on {
+  border-color: var(--coral);
+  box-shadow: 3px 3px 0 var(--coral);
+}
+
+.bg-dim {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bg-dim input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  accent-color: var(--coral);
+}
+
+.bg-dim output {
+  min-width: 3.2em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 /* The menu of a puzzle: where each button leads, and a line about it. */

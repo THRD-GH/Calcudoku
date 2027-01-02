@@ -24,7 +24,7 @@ export function openPuzzleMenu(app: AppContext, newPuzzle: () => void): void {
         { class: 'menu-list' },
         item('New puzzle', 'Another one of the same belt and board', newPuzzle),
         item('Stats', 'Your times, then back to this puzzle', () => app.goStats()),
-        item('Settings', 'Theme, screen, keys to hold and backup', () => app.openSettings()),
+        item('Settings', 'Mistakes, marks, keys, theme and background', () => app.openSettings()),
         item('How to play', 'The rules and what the keys do', () => app.openHelp()),
       ),
       el('div', { class: 'panel-footer' }, done),

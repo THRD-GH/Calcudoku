@@ -25,6 +25,7 @@ import { paintThemeToggles } from './kit/theme.ts';
 import { sayRemoved } from './kit/unfinished.ts';
 import { registerServiceWorker } from './kit/updates.ts';
 import type { AppContext } from './ui/app-context.ts';
+import { applyBackground } from './ui/backgrounds.ts';
 import { openHelp } from './ui/help.ts';
 import { buildMenu } from './ui/menu.ts';
 import { Play } from './ui/play.ts';
@@ -41,12 +42,17 @@ let behind: Play | null = null;
 /** Whether the main page is up. */
 let onMenu = true;
 
-function wearTheme(): void {
-  const { theme } = settings;
+/** What the settings say of every page: the colours, what is behind it, and the sides the keys are on. */
+function wearSettings(): void {
+  const { theme, keypadSide, landscapeSide } = settings;
+  const page = document.documentElement;
+  page.dataset.keypad = keypadSide;
+  page.dataset.beside = landscapeSide;
   // Its colour for the bars of the browser is in the stylesheet, and can be read once the page wears it.
-  document.documentElement.dataset.theme = theme;
-  showTheme(theme, getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  page.dataset.theme = theme;
+  showTheme(theme, getComputedStyle(page).getPropertyValue('--bg').trim());
   paintThemeToggles(settings);
+  applyBackground(settings);
 }
 
 /** Another page in place of the one that is up. */
@@ -141,6 +147,12 @@ function nextOf(pool: Pool): PuzzleId {
 
 const app: AppContext = {
   settings,
+  settingsChanged() {
+    saveSettings(settings);
+    wearSettings();
+    play?.wearSettings();
+    refreshMenu();
+  },
   setSize(size) {
     settings.size = size;
     saveSettings(settings);
@@ -149,19 +161,7 @@ const app: AppContext = {
   setTheme(theme) {
     settings.theme = theme;
     if (theme !== 'day') settings.darkTheme = theme;
-    saveSettings(settings);
-    wearTheme();
-  },
-  setPoolSize(count) {
-    settings.poolSize = count;
-    saveSettings(settings);
-    // It says on every belt how many are left.
-    if (onMenu) app.goMenu();
-  },
-  setKeepAwake(on) {
-    settings.keepAwake = on;
-    saveSettings(settings);
-    play?.stayAwake();
+    app.settingsChanged();
   },
   goMenu: () => showAway(buildMenu),
   goStats: () => showAway(buildStats, play),
@@ -201,7 +201,7 @@ const app: AppContext = {
   },
   beginAgain() {
     Object.assign(settings, loadSettings());
-    wearTheme();
+    wearSettings();
     app.goMenu();
   },
 };
@@ -211,12 +211,17 @@ document.addEventListener('keydown', (e) => play?.onKey(e));
 
 // --------------------------------------------- other tabs, and a page that is away
 
-/** Something was stored in another tab, or this page has been away. The main page says what is solved and what is unfinished. */
-function catchUp(): void {
-  play?.takeIn();
+/** The main page says how many puzzles are left, what is unfinished and which board is chosen. If any of it is different, it is made anew. */
+function refreshMenu(): void {
   if (!onMenu) return;
   const fresh = buildMenu(app);
   if (!root.firstElementChild?.isEqualNode(fresh)) root.replaceChildren(fresh);
+}
+
+/** Something was stored in another tab, or this page has been away. */
+function catchUp(): void {
+  play?.takeIn();
+  refreshMenu();
 }
 
 /** The page is out of sight, or there again. */
@@ -237,7 +242,7 @@ addEventListener('pageshow', ({ persisted }) => {
 whenNotStored((words) => toast(words, 5000));
 askToKeep();
 start(() => {
-  wearTheme();
+  wearSettings();
   app.goMenu();
 });
 registerServiceWorker({ later: 'btn', reload: 'btn primary' });

@@ -1,5 +1,6 @@
+import { makesTarget } from '../core/cages.ts';
 import { bit, linesOf, lowest, popcount } from '../core/lines.ts';
-import type { Puzzle, PuzzleId } from '../core/types.ts';
+import type { Cage, Puzzle, PuzzleId } from '../core/types.ts';
 
 /** What is on the board: the digit in each cell, 0 for none, and the pencil marks as bits. */
 export interface Position {
@@ -77,23 +78,27 @@ export class Game {
    * more are pencil marks. So a second digit turns an answer into two marks, a tap on a
    * mark takes it out, and the last one left is the answer. There is no mode to be in.
    * Marks in other cells stay as they are, because a tap is easily made by mistake.
+   *
+   * With `singleMarks` a digit by itself is a mark when it is put into an empty cell. The
+   * last one left of several is the answer all the same.
    */
-  tapDigit(cell: number, digit: number): void {
+  tapDigit(cell: number, digit: number, singleMarks = false): void {
     this.remember();
     this.flagged.delete(cell);
     const held = this.values[cell] ? bit(this.values[cell]) : this.marks[cell];
     const now = held ^ bit(digit);
-    const single = popcount(now) === 1;
-    this.values[cell] = single ? lowest(now) : 0;
-    this.marks[cell] = single ? 0 : now;
+    const answer = popcount(now) === 1 && !(singleMarks && held === 0);
+    this.values[cell] = answer ? lowest(now) : 0;
+    this.marks[cell] = answer ? 0 : now;
   }
 
-  /** This digit is the answer. It goes from the marks of its row and column as well. */
-  forceDigit(cell: number, digit: number): void {
+  /** This digit is the answer. `tidy` takes it out of the marks of its row and column as well. */
+  forceDigit(cell: number, digit: number, tidy = true): void {
     this.remember();
     this.flagged.delete(cell);
     this.values[cell] = digit;
     this.marks[cell] = 0;
+    if (!tidy) return;
     for (const peer of linesOf(this.puzzle.size).peers[cell]) this.marks[peer] &= ~bit(digit);
   }
 
@@ -155,6 +160,24 @@ export class Game {
 
   wrongCells(): number[] {
     return this.cells((value, cell) => value !== 0 && value !== this.puzzle.solution[cell]);
+  }
+
+  /** The full cages whose digits do not make their number. */
+  missedCages(): Cage[] {
+    return this.puzzle.cages.filter((cage) => {
+      const digits = cage.cells.map((cell) => this.values[cell]);
+      return digits.every(Boolean) && !makesTarget(cage, digits);
+    });
+  }
+
+  /**
+   * The digits that break a rule: twice in a row or column, or in a full cage that does not
+   * make its number. The board alone shows that, so it gives nothing of the solution away.
+   */
+  clashes(): number[] {
+    const { peers } = linesOf(this.puzzle.size);
+    const missed = this.missedCages().flatMap(({ cells }) => cells);
+    return this.cells((value, cell) => value !== 0 && (missed.includes(cell) || peers[cell].some((peer) => this.values[peer] === value)));
   }
 
   emptyCells(): number[] {

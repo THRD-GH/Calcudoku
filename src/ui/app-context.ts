@@ -6,13 +6,11 @@ import type { Theme } from '../kit/theme.ts';
 /** What the pages can ask of the app around them. */
 export interface AppContext {
   readonly settings: Settings;
+  /** One of them is different now: keep it, and show it wherever there is something to see of it. */
+  settingsChanged(): void;
   /** The board that is chosen on the main page. */
   setSize(size: Size): void;
   setTheme(theme: Theme): void;
-  /** How many puzzles each belt has. */
-  setPoolSize(count: number): void;
-  /** Whether the screen stays on while a puzzle is open. */
-  setKeepAwake(on: boolean): void;
   goMenu(): void;
   /** The stats. From a puzzle, Back leads to that puzzle again. */
   goStats(): void;

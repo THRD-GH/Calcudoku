@@ -68,8 +68,8 @@ export class Play {
       (node) => this.board.cellAt(node),
     );
     this.clock.addEventListener('click', () => {
-      this.clock.classList.toggle('hidden-time');
-      this.tick();
+      app.settings.showTimer = !app.settings.showTimer;
+      app.settingsChanged();
     });
     this.undoKey = this.key(TOOLS.undo, () => this.move(this.game.undo()));
     this.redoKey = this.key(TOOLS.redo, () => this.move(this.game.redo()));
@@ -89,7 +89,7 @@ export class Play {
   /** It is on the screen, for the first time or once more. */
   open(): void {
     this.seen(!document.hidden);
-    this.stayAwake();
+    this.wearSettings();
     this.ticker = setInterval(() => this.tick(), 500);
   }
 
@@ -154,6 +154,13 @@ export class Play {
     return key;
   }
 
+  /** As the settings want it: what is on the board, and the time. */
+  wearSettings(): void {
+    this.paint();
+    this.tick();
+    this.stayAwake();
+  }
+
   private controls(): HTMLElement {
     const { size } = this.game.puzzle;
     const numbers = el('div', { class: 'keypad' });
@@ -196,22 +203,30 @@ export class Play {
   }
 
   private paint(): void {
-    const { values, marks, flagged } = this.game;
-    this.board.paint({ values, marks, selected: this.finished ? -1 : this.selected, wrong: flagged });
-    this.undoKey.disabled = this.finished || !this.game.canUndo;
-    this.redoKey.disabled = this.finished || !this.game.canRedo;
+    const { game, finished } = this;
+    const { settings } = this.app;
+    this.board.paint({
+      values: game.values,
+      marks: game.marks,
+      selected: finished ? -1 : this.selected,
+      wrong: game.flagged,
+      ...(settings.instantCheck && { clashing: game.clashes(), missed: game.missedCages() }),
+      highlights: settings,
+    });
+    this.undoKey.disabled = finished || !game.canUndo;
+    this.redoKey.disabled = finished || !game.canRedo;
   }
 
   private tap(digit: number): void {
     if (this.paused || this.finished || digit < 1) return;
     this.taps = [...this.taps.slice(-3), { digit, cell: this.selected, at: performance.now() }];
-    this.game.tapDigit(this.selected, digit);
+    this.game.tapDigit(this.selected, digit, this.app.settings.allowSingleMark);
     this.changed();
   }
 
   private answer(digit: number): void {
     if (this.paused || this.finished || digit < 1) return;
-    this.game.forceDigit(this.selected, digit);
+    this.game.forceDigit(this.selected, digit, this.app.settings.autoRemoveMarks);
     this.changed();
   }
 
@@ -283,7 +298,7 @@ export class Play {
     };
     const fill = (): void => {
       this.game.hints++;
-      this.game.forceDigit(found.cell, found.digit);
+      this.game.forceDigit(found.cell, found.digit, this.app.settings.autoRemoveMarks);
       this.changed();
     };
     const named = cells.slice(0, 12).map((cell) => cellName(puzzle.size, cell)).join(', ');
@@ -370,7 +385,7 @@ export class Play {
   }
 
   private tick(): void {
-    this.clock.textContent = this.clock.classList.contains('hidden-time') ? '··:··' : formatTime(this.game.time);
+    this.clock.textContent = this.app.settings.showTimer ? formatTime(this.game.time) : '··:··';
   }
 
   // --------------------------------------------------------- the page around it
@@ -431,7 +446,7 @@ export class Play {
   }
 
   /** To a phone, a player who only thinks is not there, and it would go dark. */
-  stayAwake(): void {
+  private stayAwake(): void {
     keepScreenAwake(this.app.settings.keepAwake && !this.paused && !this.finished);
   }
 

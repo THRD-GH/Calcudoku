@@ -96,6 +96,8 @@ export const WRITING = [
   'Tap a cell, then a digit. One digit in a cell is its answer.',
   'Tap a second digit and both become marks. Tap a mark again to take it out. The last one left is the answer.',
   'Hold a digit, or tap it twice quickly, to write the answer at once. That also takes it out of the marks in its row and column.',
+  'Two settings change this: a single digit can stay a mark, and the marks in the row and column can be left as they are.',
+  'Mistakes show when you use Check. In Settings you can have them marked as you go: a digit that is twice in a row or column, and a full cage that misses its number.',
 ];
 
 export const ABOUT_HOLDS = 'A key with “hold” beside its name has to be held, so that a stray tap does nothing. In Settings you choose which keys these are.';
@@ -112,7 +114,7 @@ export const TOOLS_DO: Record<keyof typeof TOOLS, string> = {
   restart: 'Empties the board and sets the time back to zero. It asks first.',
 };
 
-export const ON_THE_BAR = 'In the bar at the top, a tap on the time hides it. The moon switches to night, and the sun back to day. The three dots lead to a new puzzle, Stats, Settings and this help.';
+export const ON_THE_BAR = 'In the bar at the top, a tap on the time hides it, and the next one brings it back. The moon switches to night, and the sun back to day. The three dots lead to a new puzzle, Stats, Settings and this help.';
 
 // -------------------------------------------------------------------- the belts
 
@@ -154,6 +156,7 @@ export const PUZZLES = [
 export const ON_YOUR_DEVICE = [
   'Once you have opened the game, you can play it without a connection.',
   'Your puzzles and times are in this browser and nowhere else. “Export data” in Settings saves them as a file. “Import data” reads such a file, here or on another device, and replaces what is there.',
+  'In Settings you can put a pattern or a photo of your own behind the game. The photo stays on this device and is not in that file.',
   'While a puzzle is open the screen stays on. You can switch that off in Settings.',
   'A message tells you when there is a new version. The puzzle you are in is kept. “Check for updates” in Settings looks for one at once.',
 ];

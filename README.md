@@ -5,8 +5,7 @@ holds each digit once, and the digits of each cage make its number with its sign
 12× in two cells of a 6×6 board is 2 and 6, or 3 and 4.
 
 Play it at [dandoku.com/calcudoku](https://dandoku.com/calcudoku/). To work on it:
-`npm install`, then `npm run dev`. Still to come are more settings, such as marking a wrong
-digit as soon as it is entered.
+`npm install`, then `npm run dev`.
 
 What the DanDoku games have in common comes from
 [dandoku-kit](https://github.com/THRD-GH/dandoku-kit). The files in `src/kit` and `tools/kit`
@@ -80,7 +79,8 @@ and "Check for updates" in Settings asks for it at once.
 
 Settings, times and unfinished games are in the browser's storage, under `kc:v1:`. "Your
 data" in Settings saves all of it as a file and reads such a file again. A damaged game in
-there is left out, and the rest is taken.
+there is left out, and the rest is taken. A photo that the player has put behind the game is
+in the storage as well, but not in the file.
 
 A puzzle can be open in two tabs. A game knows when its stored copy was written, and if
 there is a later one, it goes on from that and does not write over it. All of this is in

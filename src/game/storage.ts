@@ -7,6 +7,7 @@
  */
 import { MOST_PUZZLES, SIGNS, formatPuzzleId, isSize, parsePuzzleId } from '../core/types.ts';
 import type { Cage, Puzzle, PuzzleId, Sign, Size } from '../core/types.ts';
+import type { BackgroundSettings } from '../kit/backgrounds.ts';
 import { daysWith } from '../kit/days.ts';
 import { read, write } from '../kit/stored.ts';
 import type { ThemeSettings } from '../kit/theme.ts';
@@ -39,11 +40,32 @@ export interface HoldSettings {
   clearNeedsHold: boolean;
 }
 
-export interface Settings extends ThemeSettings, HoldSettings {
+/** What stands out because of the cell that is picked. */
+export interface HighlightSettings {
+  highlightLines: boolean;
+  highlightCage: boolean;
+  highlightSameDigit: boolean;
+}
+
+export type Side = 'left' | 'right';
+const isSide = (side: unknown): side is Side => side === 'left' || side === 'right';
+
+export interface Settings extends ThemeSettings, BackgroundSettings, HoldSettings, HighlightSettings {
   /** The board that is chosen on the main page. */
   size: Size;
   /** How many puzzles each belt has on each board, where the board has that many. */
   poolSize: number;
+  /** A digit that is tapped into an empty cell stays a pencil mark, and is not its answer. */
+  allowSingleMark: boolean;
+  /** An answer that is held in goes from the marks of its row and column. */
+  autoRemoveMarks: boolean;
+  /** What breaks a rule is marked at once, without Check. */
+  instantCheck: boolean;
+  /** The side of the keys that the numbers are on. The tools are on the other. */
+  keypadSide: Side;
+  /** The side of the board that the keys are on, when they are beside it. */
+  landscapeSide: Side;
+  showTimer: boolean;
   /** Whether the screen stays on while a puzzle is being played. */
   keepAwake: boolean;
 }
@@ -52,18 +74,33 @@ export function loadSettings(): Settings {
   const first: Settings = {
     theme: 'day',
     darkTheme: 'night',
+    background: 'none',
+    backgroundDim: 0.55,
     size: 4,
     poolSize: POOL_SIZES[0],
-    keepAwake: true,
+    allowSingleMark: false,
+    autoRemoveMarks: true,
+    instantCheck: false,
     marksNeedsHold: true,
     checkNeedsHold: true,
     hintNeedsHold: false,
     undoNeedsHold: false,
     clearNeedsHold: true,
+    highlightLines: true,
+    highlightCage: true,
+    highlightSameDigit: true,
+    keypadSide: 'left',
+    landscapeSide: 'right',
+    showTimer: true,
+    keepAwake: true,
   };
   const settings = { ...first, ...read<Partial<Settings> | null>(KEY.settings, null) };
   if (!isSize(settings.size)) settings.size = first.size;
   if (!POOL_SIZES.includes(settings.poolSize)) settings.poolSize = first.poolSize;
+  if (!isSide(settings.keypadSide)) settings.keypadSide = first.keypadSide;
+  if (!isSide(settings.landscapeSide)) settings.landscapeSide = first.landscapeSide;
+  const dim = settings.backgroundDim;
+  if (!Number.isFinite(dim) || dim < 0 || dim > 1) settings.backgroundDim = first.backgroundDim;
   return settings;
 }
 

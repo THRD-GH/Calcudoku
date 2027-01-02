@@ -1,5 +1,6 @@
 import { bit, digitsOf } from '../core/lines.ts';
 import type { Cage, Puzzle } from '../core/types.ts';
+import type { HighlightSettings } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
 import { many } from '../kit/words.ts';
 
@@ -13,7 +14,15 @@ export interface BoardView {
   selected: number;
   /** Cells with a digit that is known to be wrong. */
   wrong: ReadonlySet<number>;
+  /** Cells with a digit that breaks a rule. */
+  clashing?: readonly number[];
+  /** Cages whose digits do not make their number. */
+  missed?: readonly Cage[];
+  /** What stands out because of the picked cell: all of it, unless the player wants less. */
+  highlights?: HighlightSettings;
 }
+
+const ALL_HIGHLIGHTS: HighlightSettings = { highlightLines: true, highlightCage: true, highlightSameDigit: true };
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -130,7 +139,7 @@ export class Board {
     this.cells[cell]?.focus({ preventScroll: true });
   }
 
-  paint({ values, marks, selected, wrong }: BoardView): void {
+  paint({ values, marks, selected, wrong, clashing = [], missed = [], highlights = ALL_HIGHLIGHTS }: BoardView): void {
     const { size, cages } = this.puzzle;
     const cage = this.cageOf[selected] ?? -1;
     const row = Math.floor(selected / size);
@@ -139,20 +148,23 @@ export class Board {
       const value = values[cell];
       const picked = cell === selected;
       const inLine = selected >= 0 && (Math.floor(cell / size) === row || cell % size === col);
+      const fault = wrong.has(cell) ? 'incorrect' : clashing.includes(cell) ? 'breaks a rule' : '';
+      const { highlightLines, highlightCage, highlightSameDigit } = highlights;
       node.className = [
         'cell',
         picked && 'sel',
-        !picked && this.cageOf[cell] === cage && 'cage-peer',
-        !picked && inLine && 'peer',
-        !picked && selected >= 0 && value !== 0 && value === values[selected] && 'same',
-        wrong.has(cell) && 'wrong',
+        highlightCage && !picked && this.cageOf[cell] === cage && 'cage-peer',
+        highlightLines && !picked && inLine && 'peer',
+        highlightSameDigit && !picked && selected >= 0 && value !== 0 && value === values[selected] && 'same',
+        fault && 'wrong',
+        missed.some(({ cells }) => cells[0] === cell) && 'missed',
         this.spotlit.has(cell) && 'spotlit',
       ]
         .filter(Boolean)
         .join(' ');
       node.tabIndex = picked || (selected < 0 && cell === 0) ? 0 : -1;
       node.setAttribute('aria-selected', String(picked));
-      node.setAttribute('aria-label', labelFor(cell, size, cages[this.cageOf[cell]], value, marks[cell], wrong.has(cell)));
+      node.setAttribute('aria-label', labelFor(cell, size, cages[this.cageOf[cell]], value, marks[cell], fault));
       this.digits[cell].textContent = value ? String(value) : '';
       [...this.marks[cell].children].forEach((mark, i) => {
         mark.textContent = !value && marks[cell] & bit(i + 1) ? String(i + 1) : '';
@@ -161,7 +173,7 @@ export class Board {
   }
 }
 
-function labelFor(cell: number, size: number, cage: Cage, value: number, marks: number, wrong: boolean): string {
-  const what = value ? `${value}${wrong ? ', incorrect' : ''}` : marks ? `pencilled ${digitsOf(marks).join(' ')}` : 'empty';
+function labelFor(cell: number, size: number, cage: Cage, value: number, marks: number, fault: string): string {
+  const what = value ? `${value}${fault && `, ${fault}`}` : marks ? `pencilled ${digitsOf(marks).join(' ')}` : 'empty';
   return `row ${Math.floor(cell / size) + 1}, column ${(cell % size) + 1}, cage ${cage.target} ${SPOKEN[cage.sign]} in ${many(cage.cells.length, 'cell')}, ${what}`;
 }

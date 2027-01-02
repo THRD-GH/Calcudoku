@@ -73,6 +73,26 @@ test('Marks, Check and Clear have to be held at first, as in the other games, an
   assert.deepEqual(held().sort(), ['clear', 'hint', 'marks']);
 });
 
+test('what a version before had no choice for starts as it was then, and what makes no sense starts again', () => {
+  const extras = () => {
+    const { background, backgroundDim, allowSingleMark, autoRemoveMarks, instantCheck, highlightLines, highlightCage, highlightSameDigit, keypadSide, landscapeSide, showTimer } = loadSettings();
+    return [background, backgroundDim, allowSingleMark, autoRemoveMarks, instantCheck, highlightLines, highlightCage, highlightSameDigit, keypadSide, landscapeSide, showTimer];
+  };
+  const first = ['none', 0.55, false, true, false, true, true, true, 'left', 'right', true];
+  assert.deepEqual(extras(), first);
+  kept.set('kc:v1:settings', '{"theme":"night","darkTheme":"night","size":6,"poolSize":500,"keepAwake":true,"marksNeedsHold":false}');
+  assert.deepEqual([...extras(), loadSettings().size, loadSettings().marksNeedsHold], [...first, 6, false]);
+  kept.set('kc:v1:settings', '{"keypadSide":"up","landscapeSide":7,"backgroundDim":"dark"}');
+  assert.deepEqual(extras(), first);
+  for (const dim of [-1, 1.5, null]) {
+    kept.set('kc:v1:settings', JSON.stringify({ backgroundDim: dim }));
+    assert.equal(loadSettings().backgroundDim, 0.55);
+  }
+  const other = { background: 'washi', backgroundDim: 0, allowSingleMark: true, autoRemoveMarks: false, instantCheck: true, highlightLines: false, highlightCage: false, highlightSameDigit: false, keypadSide: 'right', landscapeSide: 'left', showTimer: false } as const;
+  saveSettings({ ...loadSettings(), ...other });
+  assert.deepEqual(extras(), Object.values(other));
+});
+
 test('the better time of a puzzle is kept with its hints and checks, and those of every time are added up', () => {
   solve(id(3), 60_000, { at: 1, hints: 2 });
   solve(id(3), 90_000, { at: 2, hints: 1, checks: 3 });
@@ -272,6 +292,15 @@ test('a backup has everything in it, and brings it back', () => {
   keepGame(game(id(8)), 30);
   assert.deepEqual(restoreBackup(file), { history: 1, saves: 2, damaged: 0 });
   assert.deepEqual(everything(), before);
+});
+
+test('a photo of the player is not in a backup, and one that is there stays', () => {
+  kept.set('kc:v1:background', 'data:image/jpeg;base64,AAAA');
+  saveSettings({ ...loadSettings(), background: 'custom' });
+  const file = JSON.stringify(makeBackup());
+  assert.ok(file.includes('"background":"custom"') && !file.includes('base64'));
+  restoreBackup(JSON.parse(file));
+  assert.equal(kept.get('kc:v1:background'), 'data:image/jpeg;base64,AAAA');
 });
 
 test('what is damaged in a backup is left out and counted', () => {

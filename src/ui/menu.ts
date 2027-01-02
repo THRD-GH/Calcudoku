@@ -63,7 +63,7 @@ function levelRow(app: AppContext, level: Level): HTMLElement {
   const { name, rank, descriptor, asks } = BELTS[level];
   const { size, poolSize } = app.settings;
   const done = solvedIn({ size, level }, poolSize);
-  const left = puzzlesOn(size, poolSize) - done;
+  const left = (puzzlesOn(size, poolSize) - done).toLocaleString('en-GB');
   const line = el('span', { class: 'belt-line' });
   line.append(belt(level, 40), el('span', { class: 'name', text: name }));
   const play = el(

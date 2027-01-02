@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { puzzleFor } from '../src/core/generator.ts';
 import { bit, digitsOf, linesOf } from '../src/core/lines.ts';
 import { possible } from '../src/core/possible.ts';
+import { randomFrom } from '../src/core/rng.ts';
 import { LEVELS, SIZES } from '../src/core/types.ts';
 import { Game } from '../src/game/state.ts';
 import { tapsToTakeBack } from '../src/ui/double-tap.ts';
@@ -26,6 +27,29 @@ test('one digit in a cell is its answer, two or more are marks', () => {
   assert.deepEqual([game.values[7], game.marks[7]], [4, 0]);
   game.tapDigit(7, 4);
   assert.deepEqual([game.values[7], game.marks[7]], [0, 0]);
+});
+
+test('if the player wants it, a single digit in an empty cell stays a mark, and the last of several is the answer all the same', () => {
+  const game = start();
+  const tap = (...digits: number[]): [number, number[]] => {
+    for (const digit of digits) game.tapDigit(7, digit, true);
+    return [game.values[7], digitsOf(game.marks[7])];
+  };
+  assert.deepEqual(tap(2), [0, [2]]);
+  assert.deepEqual(tap(2), [0, []]);
+  assert.deepEqual(tap(2, 4), [0, [2, 4]]);
+  assert.deepEqual(tap(2), [4, []]);
+  assert.deepEqual(tap(1), [0, [1, 4]]);
+  game.forceDigit(7, 3);
+  assert.deepEqual(tap(3), [0, []]);
+});
+
+test('if the player wants it, a held digit leaves all marks as they are', () => {
+  const game = start();
+  for (let cell = 0; cell < 25; cell++) for (const digit of [1, 2, 3]) game.tapDigit(cell, digit);
+  const before = game.marks.slice();
+  game.forceDigit(6, 2, false);
+  assert.deepEqual([game.values[6], game.marks], [2, before.map((marks, cell) => (cell === 6 ? 0 : marks))]);
 });
 
 test('a held digit is the answer, and leaves the marks of its row and column', () => {
@@ -111,6 +135,54 @@ test('Check finds the wrong digits, and Restart leaves nothing behind', () => {
   assert.ok(game.untouched && !game.canUndo && !game.canRedo && game.checks === 0);
   solution.forEach((digit, cell) => game.forceDigit(cell, digit));
   assert.ok(game.solved);
+});
+
+test('what breaks a rule is found, and nothing else', () => {
+  /** The same by another way: every two cells of a line, and every full cage worked out by itself. */
+  const broken = ({ values, puzzle: { size, cages } }: Game): number[] => {
+    const makes = { '+': (d: number[]) => d.reduce((a, b) => a + b), '×': (d: number[]) => d.reduce((a, b) => a * b), '−': ([a, b]: number[]) => Math.abs(a - b), '÷': ([a, b]: number[]) => Math.max(a / b, b / a) };
+    const found = new Set<number>();
+    for (let a = 0; a < size * size; a++) {
+      for (let b = 0; b < a; b++) {
+        const inLine = Math.floor(a / size) === Math.floor(b / size) || a % size === b % size;
+        if (inLine && values[a] && values[a] === values[b]) found.add(a).add(b);
+      }
+    }
+    for (const { cells, sign, target } of cages) {
+      const digits = cells.map((cell) => values[cell]);
+      if (!digits.includes(0) && makes[sign](digits) !== target) cells.forEach((cell) => found.add(cell));
+    }
+    return [...found].sort((a, b) => a - b);
+  };
+
+  let [clashes, missed] = [0, 0];
+  for (const size of SIZES) {
+    const id = { size, level: 4, number: 3 } as const;
+    const puzzle = puzzleFor(id);
+    const random = randomFrom(size, 7, 1);
+    for (let round = 0; round < 60; round++) {
+      const game = new Game(id, puzzle);
+      // From almost empty to full, and from almost right to all over the place.
+      puzzle.solution.forEach((digit, cell) => {
+        if (random() * 60 < round) game.forceDigit(cell, random() < 0.8 ? digit : 1 + Math.floor(random() * size));
+      });
+      assert.deepEqual(game.clashes(), broken(game), `${size}×${size}, round ${round}: ${game.values}`);
+      clashes += game.clashes().length;
+      missed += game.missedCages().length;
+      // A digit that is wrong and breaks no rule is not given away.
+      assert.ok(game.clashes().length === 0 || game.wrongCells().length > 0);
+    }
+    const game = new Game(id, puzzle);
+    puzzle.solution.forEach((digit, cell) => game.forceDigit(cell, digit));
+    assert.deepEqual([game.clashes(), game.missedCages()], [[], []]);
+  }
+  assert.ok(clashes > 500 && missed > 50, `${clashes} digits, ${missed} cages`);
+});
+
+test('a wrong digit that breaks no rule shows only with Check', () => {
+  const game = start();
+  game.forceDigit(0, (game.puzzle.solution[0] % 5) + 1);
+  assert.deepEqual([game.clashes(), game.missedCages(), game.wrongCells()], [[], [], [0]]);
 });
 
 test('a game that was played on somewhere else goes on from there', () => {
