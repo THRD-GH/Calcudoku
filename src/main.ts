@@ -163,11 +163,6 @@ const app: AppContext = {
     saveSettings(settings);
     play?.stayAwake();
   },
-  setHold(tool, on) {
-    settings[tool] = on;
-    saveSettings(settings);
-    play?.nameKeys();
-  },
   goMenu: () => showAway(buildMenu),
   goStats: () => showAway(buildStats, play),
   get fromPuzzle() {

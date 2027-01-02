@@ -15,7 +15,6 @@
  * phone that darkens light pages leaves this one alone.
  */
 :root {
-  color-scheme: only light;
   --bg: #f4efe5;
   --panel: #fffdfa;
   --panel-2: #f4efe5;
@@ -51,7 +50,6 @@
 }
 
 :root[data-theme='night'] {
-  color-scheme: dark;
   --bg: #0b1420;
   --page: linear-gradient(180deg, #0d1724 0%, #0b1420 40%, #070d14 100%);
   --panel: #16212f;
@@ -86,7 +84,6 @@
 }
 
 :root[data-theme='contrast'] {
-  color-scheme: dark;
   --bg: #000000;
   --panel: #000000;
   --panel-2: #0d0d0d;
@@ -1082,9 +1079,13 @@ p {
   border-color: var(--accent);
 }
 
-.key:active,
+.key:active:not(.holding) {
+  background: var(--accent-dim);
+}
+
+/* A hold under way. The gold lies over the colour of the key, and goes out as the hold goes off. */
 .key.holding {
-  background: var(--sel);
+  background-image: linear-gradient(var(--sel) 0 0);
 }
 
 /*

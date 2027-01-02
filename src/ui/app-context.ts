@@ -1,6 +1,6 @@
 import type { PuzzleId, Size } from '../core/types.ts';
 import type { Game } from '../game/state.ts';
-import type { HoldSettings, Pool, Settings } from '../game/storage.ts';
+import type { Pool, Settings } from '../game/storage.ts';
 import type { Theme } from '../kit/theme.ts';
 
 /** What the pages can ask of the app around them. */
@@ -13,8 +13,6 @@ export interface AppContext {
   setPoolSize(count: number): void;
   /** Whether the screen stays on while a puzzle is open. */
   setKeepAwake(on: boolean): void;
-  /** Whether a tool has to be held. */
-  setHold(tool: keyof HoldSettings, on: boolean): void;
   goMenu(): void;
   /** The stats. From a puzzle, Back leads to that puzzle again. */
   goStats(): void;

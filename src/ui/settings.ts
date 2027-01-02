@@ -1,9 +1,10 @@
 import { MOST_PUZZLES, SIZE_LABELS } from '../core/types.ts';
-import { POOL_SIZES, makeBackup, restoreBackup } from '../game/storage.ts';
+import { POOL_SIZES, makeBackup, restoreBackup, saveSettings } from '../game/storage.ts';
 import type { HoldSettings } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
+import { holdRow } from '../kit/holds.ts';
 import { openOverlay } from '../kit/panels.ts';
-import { buttons, choice, dataRow, settingRow, switchRow, updateRow } from '../kit/settings.ts';
+import { choice, dataRow, settingRow, switchRow, updateRow } from '../kit/settings.ts';
 import { THEMES } from '../kit/theme.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -33,11 +34,7 @@ export function openSettings(app: AppContext): void {
       ),
       settingRow('Theme', null, choice(THEMES, () => settings.theme, (theme) => app.setTheme(theme))),
       switchRow('Keep the screen awake', 'While a puzzle is open.', () => settings.keepAwake, () => app.setKeepAwake(!settings.keepAwake)),
-      settingRow(
-        'Needs a hold',
-        'So a stray tap does nothing.',
-        buttons(HOLDS.map(([tool, label]) => ({ label, on: () => settings[tool], press: () => app.setHold(tool, !settings[tool]) }))),
-      ),
+      holdRow(settings, HOLDS, () => saveSettings(settings)),
       dataRow({
         app: 'calcudoku',
         name: 'Calcudoku',
