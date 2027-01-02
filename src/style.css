@@ -1211,8 +1211,9 @@ body.has-bg :is(.menu, .stats, .loading, .play)::before {
     content: none;
   }
 
+  /* Its words begin where those of the labels do. */
   body.has-bg .hero {
-    padding: 0.35rem 0.65rem 0.4rem;
+    padding: 0.35rem 0.4rem 0.4rem;
     background: var(--panel);
     border: 2px solid var(--line-strong);
     box-shadow: 4px 5px 0 var(--shadow);
