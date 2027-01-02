@@ -408,7 +408,7 @@ export class Play {
     };
     const panel = el(
       'div',
-      { class: 'panel' },
+      { class: 'panel won' },
       el('h2', {}, 'Solved'),
       el('p', { class: 'won-time' }, formatTime(time)),
       el('p', {}, `${displayPuzzleId(id)} · ${BELTS[id.level].name}`),
@@ -416,8 +416,10 @@ export class Play {
       el('div', { class: 'actions' }, button('Main menu', () => this.app.goMenu()), button('New puzzle', () => this.next(), 'primary')),
     );
     // The board is not darkened behind it, and a tap beside the box leaves only the board.
-    const close = openOverlay(() => panel, { readFirst: true, overlayClass: 'undimmed', onClosed: () => stop() });
-    const stop = fireworks({ above: panel });
+    const close = openOverlay(() => panel, { readFirst: true, overlayClass: 'bottom-sheet', onClosed: () => stop() });
+    // They stand on the box. The building is drawn in the middle of the window, so only if the box is there.
+    const { left, right } = panel.getBoundingClientRect();
+    const stop = fireworks({ above: panel, dojo: Math.abs(left + right - document.documentElement.clientWidth) < 2 });
   }
 
   private tick(): void {

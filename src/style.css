@@ -1269,13 +1269,17 @@ p {
  * the height.
  */
 @media (max-height: 40.99rem) and (min-aspect-ratio: 1), (max-height: 44.74rem) and (min-width: 55.6rem) {
+  :root {
+    --beside: min(var(--high), var(--wide) - 15rem, 26.4rem);
+  }
+
   #app {
     max-width: none;
   }
 
   .play,
   .play.tabled {
-    --room: min(var(--high), var(--wide) - 15rem, 26.4rem);
+    --room: var(--beside);
     --page: calc(var(--room) / 0.88);
     --keys: min(max(9.25rem, (var(--wide) - var(--room) - 1.7rem) / 2), 13rem, var(--high) - 6rem);
     display: grid;
@@ -1499,9 +1503,43 @@ body.has-bg :is(.menu, .stats, .loading, .play)::before {
   color: var(--primary-text);
 }
 
-/* The box after a win: the finished board can be seen beside it, and the fireworks bring their own night. */
-.overlay.undimmed {
+/*
+ * The box after a win stands at the foot of the window, as in the other games. The fireworks
+ * stand on it, go off over the finished board, and bring their own night.
+ */
+.overlay.bottom-sheet {
+  align-items: end;
+  padding-bottom: max(20px, calc(8px + env(safe-area-inset-bottom, 0px)));
   background: transparent;
+}
+
+/* In a narrow column the two are under each other. */
+.won .actions {
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+}
+
+/* With the keys beside the board it stands over them: the same columns as the page, and in the middle of the board's height. */
+@media (max-height: 40.99rem) and (min-aspect-ratio: 1), (max-height: 44.74rem) and (min-width: 55.6rem) {
+  .overlay.bottom-sheet {
+    grid-template: minmax(var(--beside), auto) / var(--beside) minmax(0, 26.45rem);
+    place-content: start center;
+    place-items: center;
+    column-gap: 1.25rem;
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) 0 calc(0.75rem + env(safe-area-inset-left, 0px));
+  }
+
+  .overlay.bottom-sheet .panel {
+    grid-column: 2;
+    max-height: var(--high);
+  }
+
+  :root[data-beside='left'] .overlay.bottom-sheet {
+    grid-template-columns: minmax(0, 26.45rem) var(--beside);
+  }
+
+  :root[data-beside='left'] .overlay.bottom-sheet .panel {
+    grid-column: 1;
+  }
 }
 
 .won-time {
@@ -1874,7 +1912,7 @@ body:has(.calc-sheet) .play :is(.controls, .sets) {
  */
 @media (max-height: 40.99rem) and (min-aspect-ratio: 1), (max-height: 44.74rem) and (min-width: 55.6rem) {
   .overlay.calc-sheet {
-    --free: calc(min(var(--high), var(--wide) - 15rem, 26.4rem) - 5.6rem);
+    --free: calc(var(--beside) - 5.6rem);
   }
 
   @media (min-height: 19rem) and (min-width: 34rem) {
